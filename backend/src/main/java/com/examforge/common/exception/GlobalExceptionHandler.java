@@ -143,6 +143,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        String accept = request.getHeader("Accept");
+        String hxRequest = request.getHeader("HX-Request");
+        boolean isBrowserWeb = !request.getRequestURI().startsWith("/api/")
+                && ((accept != null && accept.contains(MediaType.TEXT_HTML_VALUE))
+                        || "true".equalsIgnoreCase(hxRequest));
+        if (isBrowserWeb) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create("/403"))
+                    .build();
+        }
         return problem(
                 HttpStatus.FORBIDDEN,
                 CommonErrorCodes.ACCESS_DENIED,
