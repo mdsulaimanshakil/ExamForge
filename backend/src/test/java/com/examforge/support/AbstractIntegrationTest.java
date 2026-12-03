@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestcontainersConfig.class, TestClockConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, JwtTestTokens.class})
 public abstract class AbstractIntegrationTest {
 
     @Autowired
@@ -24,6 +24,9 @@ public abstract class AbstractIntegrationTest {
 
     @Autowired
     protected MutableClock clock;
+
+    @Autowired
+    protected JwtTestTokens tokens;
 
     @BeforeEach
     void resetClock() {
