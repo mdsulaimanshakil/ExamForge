@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head('Access Denied')}"></head>
+<body class="min-h-screen bg-background text-foreground antialiased flex items-center justify-center px-4">
+  <main class="ef-card w-full max-w-md p-8 text-center space-y-5">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+      </svg>
+    </div>
+    <div class="space-y-2">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">Error 403 · ExamForge</p>
+      <h1 class="text-2xl font-semibold text-foreground">Access denied</h1>
+      <p class="text-sm text-muted-foreground">
+        You do not have permission to view this page. If you believe this is a mistake, contact your administrator.
+      </p>
+    </div>
+    <div class="pt-2">
+      <a th:href="@{/}" class="ef-btn-primary">Go to dashboard</a>
+    </div>
+  </main>
+</body>
+</html>
+
