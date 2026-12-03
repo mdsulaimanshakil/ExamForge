@@ -9,6 +9,13 @@ spring:
   jpa:
     show-sql: false
 
+examforge:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:examforge-dev-only-jwt-secret-key-at-least-32-bytes-long}
+    refresh-cookie:
+      secure: ${REFRESH_COOKIE_SECURE:false}
+
 logging:
   level:
     com.examforge: DEBUG

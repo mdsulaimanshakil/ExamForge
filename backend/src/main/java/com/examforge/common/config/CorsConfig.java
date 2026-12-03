@@ -17,7 +17,7 @@ public class CorsConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${examforge.cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins) {
+            @Value("${examforge.cors.allowed-origins:http://localhost:8080}") List<String> allowedOrigins) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

@@ -2,6 +2,11 @@
 examforge:
   scheduling:
     enabled: false
+  security:
+    jwt:
+      secret: examforge-test-jwt-secret-key-at-least-32-bytes-long-not-for-prod
+    refresh-cookie:
+      secure: false
 
 logging:
   level:
