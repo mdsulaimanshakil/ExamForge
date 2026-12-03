@@ -91,7 +91,8 @@ public class AuthWebController {
             LoginRequest request = new LoginRequest(form.getEmail(), form.getPassword());
             LoginResult result = authService.login(request, userAgent);
             authCookieService.addAuthCookies(response, result.accessToken(), result.rawRefreshToken());
-            String target = safeNext != null ? safeNext : dashboardPathFor(result.user().role());
+            String target =
+                    safeNext != null ? safeNext : dashboardPathFor(result.user().role());
             return "redirect:" + target;
         } catch (ApiException ex) {
             form.setPassword(null);
