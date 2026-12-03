@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head('Page Not Found')}"></head>
+<body class="min-h-screen bg-background text-foreground antialiased flex items-center justify-center px-4">
+  <main class="ef-card w-full max-w-md p-8 text-center space-y-5">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+    </div>
+    <div class="space-y-2">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">Error 404 · ExamForge</p>
+      <h1 class="text-2xl font-semibold text-foreground">Page not found</h1>
+      <p class="text-sm text-muted-foreground">
+        The page you are looking for does not exist or may have been moved.
+      </p>
+    </div>
+    <div class="pt-2">
+      <a th:href="@{/}" class="ef-btn-primary">Go to dashboard</a>
+    </div>
+  </main>
+</body>
+</html>
+

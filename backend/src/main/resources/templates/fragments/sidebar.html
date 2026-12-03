@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside
+  th:fragment="sidebar(activeNav)"
+  id="ef-sidebar"
+  class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-border bg-muted/60 backdrop-blur transition-all duration-150 lg:static lg:translate-x-0"
+  aria-label="Primary navigation"
+  th:with="roleName=${userRole != null ? userRole : (currentUser != null and currentUser.role != null ? currentUser.role.name() : 'STUDENT')}"
+>
+  <!-- Brand Header -->
+  <div class="flex h-16 items-center justify-between border-b border-border px-4">
+    <a th:href="@{/}" class="flex items-center gap-2.5 font-semibold text-foreground no-underline">
+      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <!-- Anvil / Spark SVG mark -->
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+        </svg>
+      </span>
+      <span class="ef-brand-text text-base tracking-tight">ExamForge</span>
+    </a>
+
+    <button
+      type="button"
+      data-ef-sidebar-collapse
+      class="hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+      aria-label="Toggle sidebar"
+      title="Collapse sidebar"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      data-ef-sidebar-close
+      class="inline-flex lg:hidden h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+      aria-label="Close navigation menu"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Navigation Links per Role (06-ui-ux-spec.md §6.3) -->
+  <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+    <!-- ADMIN Navigation -->
+    <th:block th:if="${roleName == 'ADMIN'}">
+      <a th:href="@{/admin}"
+         th:classappend="${activeNav == 'admin-overview'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
+        <span class="ef-nav-label">Overview</span>
+      </a>
+      <a th:href="@{/admin/users}"
+         th:classappend="${activeNav == 'admin-users'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+        <span class="ef-nav-label">Users</span>
+      </a>
+      <a th:href="@{/admin/exams}"
+         th:classappend="${activeNav == 'admin-exams'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+        <span class="ef-nav-label">Exams</span>
+      </a>
+      <a th:href="@{/admin/analytics}"
+         th:classappend="${activeNav == 'admin-analytics'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
+        <span class="ef-nav-label">Analytics</span>
+      </a>
+      <a th:href="@{/admin/audit}"
+         th:classappend="${activeNav == 'admin-audit'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+        <span class="ef-nav-label">Audit log</span>
+      </a>
+    </th:block>
+
+    <!-- TEACHER Navigation -->
+    <th:block th:if="${roleName == 'TEACHER'}">
+      <a th:href="@{/teacher}"
+         th:classappend="${activeNav == 'teacher-overview'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
+        <span class="ef-nav-label">Overview</span>
+      </a>
+      <a th:href="@{/teacher/questions}"
+         th:classappend="${activeNav == 'teacher-questions'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+        <span class="ef-nav-label">Question bank</span>
+      </a>
+      <a th:href="@{/teacher/subjects}"
+         th:classappend="${activeNav == 'teacher-subjects'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+        <span class="ef-nav-label">Subjects &amp; topics</span>
+      </a>
+      <a th:href="@{/teacher/exams}"
+         th:classappend="${activeNav == 'teacher-exams'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+        <span class="ef-nav-label">Exams</span>
+      </a>
+      <a th:href="@{/teacher/analytics}"
+         th:classappend="${activeNav == 'teacher-analytics'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
+        <span class="ef-nav-label">Analytics</span>
+      </a>
+    </th:block>
+
+    <!-- STUDENT Navigation -->
+    <th:block th:if="${roleName == 'STUDENT'}">
+      <a th:href="@{/student}"
+         th:classappend="${activeNav == 'student-overview'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
+        <span class="ef-nav-label">Overview</span>
+      </a>
+      <a th:href="@{/student/exams}"
+         th:classappend="${activeNav == 'student-exams'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+        <span class="ef-nav-label">My exams</span>
+      </a>
+      <a th:href="@{/student/results}"
+         th:classappend="${activeNav == 'student-results'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+         class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+        <span class="ef-nav-label">Results</span>
+      </a>
+    </th:block>
+
+    <!-- Shared Navigation (All Roles) -->
+    <div class="my-3 border-t border-border"></div>
+    <a th:href="@{/notifications}"
+       th:classappend="${activeNav == 'notifications'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+       class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+      <span class="ef-nav-label">Notifications</span>
+    </a>
+    <a th:href="@{/profile}"
+       th:classappend="${activeNav == 'profile'} ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+       class="ef-nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm ef-transition">
+      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+      <span class="ef-nav-label">Profile</span>
+    </a>
+  </nav>
+
+  <!-- Bottom User Card -->
+  <div class="border-t border-border p-3">
+    <div class="flex items-center gap-3 rounded-lg bg-card p-2.5 border border-border">
+      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary"
+           th:text="${userInitials != null ? userInitials : 'EF'}">EF</div>
+      <div class="ef-user-meta min-w-0 flex-1">
+        <p class="truncate text-sm font-medium text-foreground"
+           th:text="${userDisplayName != null ? userDisplayName : (currentUser != null ? currentUser.email : 'ExamForge User')}">ExamForge User</p>
+        <p class="truncate text-xs text-muted-foreground" th:text="${roleName}">STUDENT</p>
+      </div>
+      <form th:action="@{/logout}" method="post" class="ef-user-meta">
+        <button type="submit"
+                class="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                title="Log out"
+                aria-label="Log out">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>
+</body>
+</html>
+

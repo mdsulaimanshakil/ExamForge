@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="examPage(title, topbar, content)" lang="en">
+<head th:replace="~{fragments/head :: head(${title})}"></head>
+<body class="min-h-screen bg-background text-foreground antialiased">
+  <!-- Distraction-free exam layout: NO sidebar, NO notification bell -->
+  <div class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-card px-4 md:px-6" th:insert="${topbar}">
+      <span class="font-semibold text-foreground" th:text="${title}">Exam</span>
+    </header>
+    <main class="flex-1 px-4 py-4 md:px-6 md:py-6">
+      <div class="mx-auto max-w-7xl" th:insert="${content}"></div>
+    </main>
+  </div>
+
+  <!-- Global Toast Container -->
+  <div id="ef-toast-container" class="ef-toast-container" aria-live="polite"></div>
+
+  <!-- Global Confirm Modal -->
+  <div id="ef-confirm-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="ef-card w-full max-w-md p-6 space-y-4">
+      <div class="space-y-1.5">
+        <h2 data-ef-confirm-title class="text-lg font-semibold text-foreground">Confirm action</h2>
+        <p data-ef-confirm-message class="text-sm text-muted-foreground"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-ef-confirm-cancel class="ef-btn-secondary">Cancel</button>
+        <button type="button" data-ef-confirm-accept class="ef-btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

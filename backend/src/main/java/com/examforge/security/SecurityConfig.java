@@ -30,6 +30,13 @@ public class SecurityConfig {
         "/api/v3/api-docs/**",
         "/api/swagger-ui.html",
         "/api/swagger-ui/**",
+        "/css/**",
+        "/js/**",
+        "/vendor/**",
+        "/favicon.ico",
+        "/403",
+        "/404",
+        "/500",
         "/error"
     };
 

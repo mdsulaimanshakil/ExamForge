@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head('Something Went Wrong')}"></head>
+<body class="min-h-screen bg-background text-foreground antialiased flex items-center justify-center px-4">
+  <main class="ef-card w-full max-w-md p-8 text-center space-y-5">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-warning/15 text-warning">
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    </div>
+    <div class="space-y-2">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">Error 500 · ExamForge</p>
+      <h1 class="text-2xl font-semibold text-foreground">Something went wrong</h1>
+      <p class="text-sm text-muted-foreground">
+        An unexpected error occurred on our side. Please try again in a moment.
+      </p>
+    </div>
+    <div class="pt-2">
+      <a th:href="@{/}" class="ef-btn-primary">Go to dashboard</a>
+    </div>
+  </main>
+</body>
+</html>
+
