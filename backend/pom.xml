@@ -31,6 +31,13 @@
 
         <!-- Coverage gate (bundle line ratio). Raised to 0.70 on Day 6. -->
         <jacoco.minimum.line.coverage>0.50</jacoco.minimum.line.coverage>
+
+        <!-- Server-side Markdown rendering + sanitising (Thymeleaf SSR) -->
+        <commonmark.version>0.24.0</commonmark.version>
+        <jsoup.version>1.18.3</jsoup.version>
+
+        <!-- JUnit tag groups excluded by default; the CI e2e job overrides with -Dtest.excluded.groups=none -->
+        <test.excluded.groups>e2e</test.excluded.groups>
     </properties>
 
     <dependencies>
@@ -38,6 +45,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -92,7 +103,24 @@
             <version>${openpdf.version}</version>
         </dependency>
 
+        <!-- Markdown -> sanitised HTML -->
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark</artifactId>
+            <version>${commonmark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
+        </dependency>
+
         <!-- Test -->
+        <dependency>
+            <groupId>org.htmlunit</groupId>
+            <artifactId>htmlunit</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
@@ -161,6 +189,7 @@
                     <includes>
                         <include>**/*Test.java</include>
                     </includes>
+                    <excludedGroups>${test.excluded.groups}</excludedGroups>
                 </configuration>
             </plugin>
 
@@ -173,6 +202,7 @@
                     <includes>
                         <include>**/*IT.java</include>
                     </includes>
+                    <excludedGroups>${test.excluded.groups}</excludedGroups>
                 </configuration>
                 <executions>
                     <execution>
