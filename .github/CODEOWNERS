@@ -1,19 +1,43 @@
-# ExamForge code ownership map (see docs/plan/11-merge-conflict-prevention.md).
+# ExamForge code ownership map — 100% Java (Spring Boot + Thymeleaf), no frontend/ folder.
 # Purpose: GitHub auto-requests the owner's review when someone ELSE edits these paths.
-# "Require review from Code Owners" is intentionally OFF during the 14-day sprint
-# (see docs/plan/10-permission-approval-matrix.md §10.3).
+# "Require review from Code Owners" is intentionally OFF during the 72-hour sprint.
 # IMPORTANT: the LAST matching pattern wins → general paths first, specific paths later.
 
 # ---------- Defaults ----------
 *                                                       @mdsulaimanshakil
-/backend/                                               @mdsulaimanshakil
-/frontend/                                              @mehedii-13
 
 # ---------- Repository / DevOps (Sulaiman) ----------
 /.github/                                               @mdsulaimanshakil
 /deploy/                                                @mdsulaimanshakil
 /docker-compose*.yml                                    @mdsulaimanshakil
 /docs/plan/                                             @mdsulaimanshakil
+
+# ---------- Backend build & config (Sulaiman) ----------
+/backend/pom.xml                                        @mdsulaimanshakil
+/backend/Dockerfile                                     @mdsulaimanshakil
+/backend/src/main/resources/application*.yml            @mdsulaimanshakil
+/backend/src/main/resources/db/migration/               @mdsulaimanshakil
+
+# ---------- Mehedi: web layer default (Thymeleaf controllers, shell, UI) ----------
+# General /web/ first so Sulaiman's / Alif's specific controllers below override it.
+/backend/src/main/java/com/examforge/web/               @mehedii-13
+/backend/src/main/resources/templates/fragments/        @mehedii-13
+/backend/src/main/resources/templates/error/            @mehedii-13
+/backend/src/main/resources/templates/auth/             @mehedii-13
+/backend/src/main/resources/templates/dashboard/        @mehedii-13
+/backend/src/main/resources/templates/teacher/subjects/ @mehedii-13
+/backend/src/main/resources/templates/teacher/questions/ @mehedii-13
+/backend/src/main/resources/templates/teacher/exams/    @mehedii-13
+/backend/src/main/resources/templates/admin/users/      @mehedii-13
+/backend/src/main/resources/templates/admin/exams/      @mehedii-13
+/backend/src/main/resources/templates/admin/audit/      @mehedii-13
+/backend/src/main/resources/templates/notifications/    @mehedii-13
+/backend/src/main/resources/templates/profile/          @mehedii-13
+/backend/src/main/resources/static/css/                 @mehedii-13
+/backend/src/main/resources/static/vendor/              @mehedii-13
+/backend/src/main/resources/static/js/app.js            @mehedii-13
+/backend/src/main/resources/static/js/question-editor.js @mehedii-13
+/backend/src/main/resources/static/js/exam-wizard.js    @mehedii-13
 
 # ---------- Backend core (Sulaiman) ----------
 /backend/src/main/java/com/examforge/common/            @mdsulaimanshakil
@@ -23,25 +47,38 @@
 /backend/src/main/java/com/examforge/question/          @mdsulaimanshakil
 /backend/src/main/java/com/examforge/exam/              @mdsulaimanshakil
 /backend/src/main/java/com/examforge/attempt/           @mdsulaimanshakil
-/backend/src/main/resources/                            @mdsulaimanshakil
 /backend/src/test/java/com/examforge/support/           @mdsulaimanshakil
 
 # Grading contract (interface + snapshot records) — shared by Alif and Sulaiman
 /backend/src/main/java/com/examforge/grading/           @alifalahad @mdsulaimanshakil
 
-# ---------- Alif ----------
+# ---------- Sulaiman: student exam-taking UI ----------
+/backend/src/main/java/com/examforge/web/StudentExamWebController.java @mdsulaimanshakil
+/backend/src/main/java/com/examforge/web/AttemptWebController.java     @mdsulaimanshakil
+/backend/src/main/resources/templates/student/exams/    @mdsulaimanshakil
+/backend/src/main/resources/templates/student/attempt/  @mdsulaimanshakil
+/backend/src/main/resources/static/js/exam-taking.js    @mdsulaimanshakil
+
+# ---------- Alif: grading, results, analytics ----------
 /backend/src/main/java/com/examforge/grading/engine/    @alifalahad
 /backend/src/main/java/com/examforge/grading/impl/      @alifalahad
 /backend/src/main/java/com/examforge/result/            @alifalahad
 /backend/src/main/java/com/examforge/analytics/         @alifalahad
+/backend/src/main/java/com/examforge/web/GradingWebController.java   @alifalahad
+/backend/src/main/java/com/examforge/web/ResultWebController.java    @alifalahad
+/backend/src/main/java/com/examforge/web/AnalyticsWebController.java @alifalahad
+/backend/src/main/resources/templates/teacher/grading/  @alifalahad
+/backend/src/main/resources/templates/teacher/results/  @alifalahad
+/backend/src/main/resources/templates/teacher/analytics/ @alifalahad
+/backend/src/main/resources/templates/admin/analytics/  @alifalahad
+/backend/src/main/resources/templates/student/results/  @alifalahad
+/backend/src/main/resources/static/js/grading.js        @alifalahad
+/backend/src/main/resources/static/js/analytics-charts.js @alifalahad
 /backend/src/test/java/com/examforge/grading/           @alifalahad
 /backend/src/test/java/com/examforge/result/            @alifalahad
 /backend/src/test/java/com/examforge/analytics/         @alifalahad
-/frontend/src/features/grading/                         @alifalahad
-/frontend/src/features/results/                         @alifalahad
-/frontend/src/features/analytics/                       @alifalahad
 
-# ---------- Mehedi (backend modules) ----------
+# ---------- Mehedi: backend modules ----------
 /backend/src/main/java/com/examforge/user/admin/        @mehedii-13
 /backend/src/main/java/com/examforge/user/profile/      @mehedii-13
 /backend/src/main/java/com/examforge/subject/           @mehedii-13
@@ -52,15 +89,7 @@
 /backend/src/test/java/com/examforge/notification/      @mehedii-13
 /backend/src/test/java/com/examforge/audit/             @mehedii-13
 /backend/src/test/java/com/examforge/user/              @mehedii-13
+/backend/src/test/java/com/examforge/web/               @mehedii-13
 
-# ---------- Sulaiman's frontend features ----------
-/frontend/src/features/student-exams/                   @mdsulaimanshakil
-/frontend/src/features/attempt/                         @mdsulaimanshakil
-/frontend/Dockerfile                                    @mdsulaimanshakil @mehedii-13
-/frontend/nginx.conf                                    @mdsulaimanshakil @mehedii-13
-
-# ---------- Shared build files ----------
-/backend/pom.xml                                        @mdsulaimanshakil
-/frontend/package.json                                  @mehedii-13
-/frontend/package-lock.json                             @mehedii-13
+# ---------- Ownership of this file ----------
 /.github/CODEOWNERS                                     @mdsulaimanshakil
