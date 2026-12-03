@@ -34,8 +34,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * Thymeleaf controller for public landing redirect, browser login, student registration, and
- * cookie-clearing logout. Delegates credential verification and token minting to {@link
- * AuthService}.
+ * cookie-clearing logout. Delegates credential verification and token minting to {@link AuthService}.
  */
 @Controller
 public class AuthWebController {

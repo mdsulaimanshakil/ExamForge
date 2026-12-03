@@ -89,8 +89,7 @@ class AuthWebControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void ui06_loginSetsHttpOnlyCookiesRedirectsByRoleRejectsBadLoginAndLogoutClearsCookies()
-            throws Exception {
+    void ui06_loginSetsHttpOnlyCookiesRedirectsByRoleRejectsBadLoginAndLogoutClearsCookies() throws Exception {
         User admin = saveUser(Role.ADMIN);
         User teacher = saveUser(Role.TEACHER);
         User student = saveUser(Role.STUDENT);
@@ -132,9 +131,7 @@ class AuthWebControllerIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Invalid email or password.")));
 
         String rawRefresh = extractCookieValue(setCookies, "ef_refresh");
-        MvcResult logoutResult = mvc.perform(post("/logout")
-                        .with(csrf())
-                        .cookie(new Cookie("ef_refresh", rawRefresh)))
+        MvcResult logoutResult = mvc.perform(post("/logout").with(csrf()).cookie(new Cookie("ef_refresh", rawRefresh)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?loggedOut=1"))
                 .andReturn();
@@ -148,13 +145,7 @@ class AuthWebControllerIT extends AbstractIntegrationTest {
     private User saveUser(Role role) {
         String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@examforge.local";
         User user = new User(
-                email,
-                passwordEncoder.encode("Pass1234"),
-                role.name() + " User",
-                role,
-                UserStatus.ACTIVE,
-                null,
-                null);
+                email, passwordEncoder.encode("Pass1234"), role.name() + " User", role, UserStatus.ACTIVE, null, null);
         user.touchCreated(clock.instant());
         return userRepository.save(user);
     }
@@ -163,9 +154,7 @@ class AuthWebControllerIT extends AbstractIntegrationTest {
         for (String header : setCookieHeaders) {
             if (header.startsWith(name + "=")) {
                 int end = header.indexOf(';');
-                return end > 0
-                        ? header.substring(name.length() + 1, end)
-                        : header.substring(name.length() + 1);
+                return end > 0 ? header.substring(name.length() + 1, end) : header.substring(name.length() + 1);
             }
         }
         throw new AssertionError("Missing Set-Cookie header for " + name);
