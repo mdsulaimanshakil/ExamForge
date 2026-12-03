@@ -84,4 +84,3 @@ class UiFoundationWebTest {
         assertThat(headHtml).contains("ef-theme").contains("/css/tokens.css");
     }
 }
-

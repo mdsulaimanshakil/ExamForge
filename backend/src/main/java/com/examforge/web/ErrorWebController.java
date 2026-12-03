@@ -27,4 +27,3 @@ public class ErrorWebController {
         return "error/500";
     }
 }
-
