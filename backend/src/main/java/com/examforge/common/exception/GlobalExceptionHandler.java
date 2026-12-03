@@ -53,7 +53,7 @@ public class GlobalExceptionHandler {
         if (ex.getStatus().is5xxServerError()) {
             log.error("API error {}: {}", ex.getCode(), ex.getMessage(), ex);
         }
-        return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getViolations(), request);
+        return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getViolations(), ex.getProperties(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -198,6 +198,16 @@ public class GlobalExceptionHandler {
             String detail,
             List<FieldViolation> violations,
             HttpServletRequest request) {
+        return problem(status, code, detail, violations, java.util.Map.of(), request);
+    }
+
+    private ResponseEntity<ProblemDetail> problem(
+            HttpStatus status,
+            String code,
+            String detail,
+            List<FieldViolation> violations,
+            java.util.Map<String, Object> extraProperties,
+            HttpServletRequest request) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(status, detail);
         body.setType(URI.create(TYPE_BASE + code.toLowerCase(Locale.ROOT).replace('_', '-')));
         body.setTitle(status.getReasonPhrase());
@@ -206,6 +216,7 @@ public class GlobalExceptionHandler {
         if (!violations.isEmpty()) {
             body.setProperty("errors", violations);
         }
+        extraProperties.forEach(body::setProperty);
         body.setProperty("traceId", RequestIdFilter.currentOrNew());
         body.setProperty("timestamp", clock.instant());
         return ResponseEntity.status(status)
