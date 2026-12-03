@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head('Create account')}"></head>
+<body class="min-h-screen bg-background text-foreground antialiased">
+  <div class="grid min-h-screen lg:grid-cols-2">
+    <!-- Left Brand Panel (>= lg) -->
+    <section class="hidden lg:flex flex-col justify-between bg-gradient-to-br from-indigo-600 via-primary to-violet-700 p-10 text-white">
+      <div class="flex items-center gap-3">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </span>
+        <span class="text-xl font-semibold tracking-tight">ExamForge</span>
+      </div>
+
+      <div class="max-w-md space-y-6">
+        <h1 class="text-3xl font-bold leading-tight tracking-tight">
+          Join your courses and take exams with confidence.
+        </h1>
+        <p class="text-sm leading-relaxed text-indigo-100">
+          Register your student profile once to view upcoming exams, submit answers reliably, and inspect detailed result breakdowns.
+        </p>
+        <ul class="space-y-3 text-sm text-indigo-50">
+          <li class="flex items-start gap-3">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Clear exam instructions, countdown warnings &amp; keyboard navigation</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Automatic progress protection if your connection drops mid-attempt</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Instant notifications when results and teacher feedback are published</span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="text-xs text-indigo-200">
+        ExamForge Platform · Student Registration
+      </p>
+    </section>
+
+    <!-- Right Form Panel -->
+    <section class="flex flex-col justify-between px-4 py-6 sm:px-8 lg:px-12">
+      <div class="flex items-center justify-between">
+        <a th:href="@{/login}" class="flex lg:hidden items-center gap-2 font-semibold text-foreground no-underline">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </span>
+          <span class="text-base tracking-tight">ExamForge</span>
+        </a>
+        <div class="hidden lg:block"></div>
+
+        <button
+          type="button"
+          data-ef-theme-toggle
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+          aria-label="Toggle color theme"
+          title="Toggle theme"
+        >
+          <svg data-ef-theme-icon="sun" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg data-ef-theme-icon="moon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+
+      <main class="mx-auto my-auto w-full max-w-md py-6">
+        <div class="ef-card p-6 sm:p-8 space-y-5">
+          <div class="space-y-1.5">
+            <h2 class="text-2xl font-semibold tracking-tight text-foreground">Create student account</h2>
+            <p class="text-xs text-muted-foreground">
+              Students register here. Teacher and admin accounts are created by an administrator.
+            </p>
+          </div>
+
+          <div th:if="${registerError != null}"
+               role="alert"
+               class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+               th:text="${registerError}">
+            Unable to complete registration.
+          </div>
+
+          <form th:action="@{/register}" th:object="${registerForm}" method="post" class="space-y-4" data-ef-register-form novalidate>
+            <div class="space-y-1.5">
+              <label for="fullName" class="block text-sm font-medium text-foreground">
+                Full name <span class="text-destructive">*</span>
+              </label>
+              <input
+                id="fullName"
+                type="text"
+                th:field="*{fullName}"
+                maxlength="120"
+                autocomplete="name"
+                placeholder="Md. Mehedi Hasan"
+                class="ef-input"
+                th:classappend="${#fields.hasErrors('fullName')} ? 'border-destructive' : ''"
+                required
+              />
+              <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="text-xs text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="email" class="block text-sm font-medium text-foreground">
+                Email <span class="text-destructive">*</span>
+              </label>
+              <input
+                id="email"
+                type="email"
+                th:field="*{email}"
+                maxlength="255"
+                autocomplete="email"
+                placeholder="student@university.edu"
+                class="ef-input"
+                th:classappend="${#fields.hasErrors('email')} ? 'border-destructive' : ''"
+                required
+              />
+              <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-xs text-destructive"></p>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="studentCode" class="block text-sm font-medium text-foreground">
+                  Student ID
+                </label>
+                <input
+                  id="studentCode"
+                  type="text"
+                  th:field="*{studentCode}"
+                  maxlength="40"
+                  placeholder="Optional"
+                  class="ef-input"
+                  th:classappend="${#fields.hasErrors('studentCode')} ? 'border-destructive' : ''"
+                />
+                <p th:if="${#fields.hasErrors('studentCode')}" th:errors="*{studentCode}" class="text-xs text-destructive"></p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="department" class="block text-sm font-medium text-foreground">
+                  Department
+                </label>
+                <input
+                  id="department"
+                  type="text"
+                  th:field="*{department}"
+                  maxlength="120"
+                  placeholder="Optional"
+                  class="ef-input"
+                  th:classappend="${#fields.hasErrors('department')} ? 'border-destructive' : ''"
+                />
+                <p th:if="${#fields.hasErrors('department')}" th:errors="*{department}" class="text-xs text-destructive"></p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="password" class="block text-sm font-medium text-foreground">
+                Password <span class="text-destructive">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  id="password"
+                  type="password"
+                  th:field="*{password}"
+                  minlength="8"
+                  maxlength="72"
+                  autocomplete="new-password"
+                  placeholder="8–72 characters"
+                  class="ef-input pr-10"
+                  th:classappend="${#fields.hasErrors('password')} ? 'border-destructive' : ''"
+                  required
+                />
+                <button
+                  type="button"
+                  data-ef-toggle-password="password"
+                  class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  aria-label="Show password"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Live Password Strength Meter -->
+              <div class="space-y-1 pt-1">
+                <div class="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                  <span data-ef-strength-bar="0" class="h-1.5 rounded-full bg-muted ef-transition"></span>
+                  <span data-ef-strength-bar="1" class="h-1.5 rounded-full bg-muted ef-transition"></span>
+                  <span data-ef-strength-bar="2" class="h-1.5 rounded-full bg-muted ef-transition"></span>
+                  <span data-ef-strength-bar="3" class="h-1.5 rounded-full bg-muted ef-transition"></span>
+                </div>
+                <p id="ef-strength-label" class="text-xs text-muted-foreground">
+                  Use 8–72 characters with at least one letter and one digit.
+                </p>
+              </div>
+              <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="text-xs text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="confirmPassword" class="block text-sm font-medium text-foreground">
+                Confirm password <span class="text-destructive">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  th:field="*{confirmPassword}"
+                  autocomplete="new-password"
+                  placeholder="Re-enter your password"
+                  class="ef-input pr-10"
+                  th:classappend="${#fields.hasErrors('confirmPassword')} ? 'border-destructive' : ''"
+                  required
+                />
+                <button
+                  type="button"
+                  data-ef-toggle-password="confirmPassword"
+                  class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  aria-label="Show confirm password"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <p th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}" class="text-xs text-destructive"></p>
+            </div>
+
+            <button type="submit" class="ef-btn-primary w-full" data-ef-submit-btn>
+              Create account
+            </button>
+          </form>
+
+          <p class="text-center text-sm text-muted-foreground">
+            Already have an account?
+            <a th:href="@{/login}" class="font-medium text-primary hover:underline">Sign in</a>
+          </p>
+        </div>
+      </main>
+
+      <div class="text-center text-xs text-muted-foreground">
+        &copy; ExamForge
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll("[data-ef-toggle-password]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var targetId = btn.getAttribute("data-ef-toggle-password");
+          var input = document.getElementById(targetId);
+          if (!input) return;
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        });
+      });
+
+      var pwInput = document.getElementById("password");
+      var bars = document.querySelectorAll("[data-ef-strength-bar]");
+      var label = document.getElementById("ef-strength-label");
+      var colors = ["bg-destructive", "bg-warning", "bg-info", "bg-success"];
+      var texts = ["Weak", "Fair", "Good", "Strong"];
+
+      function updateStrength() {
+        if (!pwInput || !bars.length || !label) return;
+        var v = pwInput.value || "";
+        if (!v.length) {
+          bars.forEach(function (b) {
+            b.className = "h-1.5 rounded-full bg-muted ef-transition";
+          });
+          label.textContent = "Use 8–72 characters with at least one letter and one digit.";
+          return;
+        }
+        var score = 0;
+        if (v.length >= 8) score++;
+        if (/[A-Za-z]/.test(v) && /\d/.test(v)) score++;
+        if (v.length >= 12 || (/[a-z]/.test(v) && /[A-Z]/.test(v))) score++;
+        if (/[^A-Za-z0-9]/.test(v)) score++;
+        var level = Math.max(1, Math.min(4, score));
+        var activeColor = colors[level - 1];
+        bars.forEach(function (b, idx) {
+          b.className = "h-1.5 rounded-full ef-transition " + (idx < level ? activeColor : "bg-muted");
+        });
+        label.textContent = "Password strength: " + texts[level - 1];
+      }
+
+      if (pwInput) {
+        pwInput.addEventListener("input", updateStrength);
+        updateStrength();
+      }
+
+      var form = document.querySelector("[data-ef-register-form]");
+      if (form) {
+        form.addEventListener("submit", function () {
+          var btn = form.querySelector("[data-ef-submit-btn]");
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Creating account...";
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
+
