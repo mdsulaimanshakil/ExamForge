@@ -71,10 +71,33 @@ logging:
 
 # ---------------------------------------------------------------------------
 # ExamForge settings. Each module binds its own @ConfigurationProperties record.
-# Keys for later modules are added in S02 (contract freeze) — do not add ad hoc.
 # ---------------------------------------------------------------------------
 examforge:
   scheduling:
     enabled: true
+  security:
+    jwt:
+      # Must be set in prod via JWT_SECRET; dev and test profiles supply safe non-prod defaults.
+      secret: ""
+      access-token-ttl: PT15M
+      refresh-token-ttl: P7D
+      issuer: examforge
+    refresh-cookie:
+      name: ef_refresh
+      path: /api/v1/auth
+      secure: true
+      same-site: Strict
+    login:
+      max-failed-attempts: 5
+      lock-duration: PT15M
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080}
+  attempt:
+    grace-seconds: 5
+    sweep-interval: PT15S
+    autosave-max-batch: 50
+  notification:
+    reminder-interval: PT5M
+    reminder-lead-times: PT24H,PT1H
+  grading:
+    scale: 2
