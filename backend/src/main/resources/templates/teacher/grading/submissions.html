@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Submissions &amp; Grading', 'teacher-exams', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('Submissions &amp; grading', ${exam.title}, ~{::subActions})}"></div>
+  <div th:remove="all">
+    <div th:fragment="subActions" class="flex flex-wrap items-center gap-2">
+      <a th:href="@{/teacher/exams/{id}(id=${exam.id})}" class="ef-btn-outline">Back to exam</a>
+      <a th:href="@{/teacher/exams/{id}/results(id=${exam.id})}" class="ef-btn-secondary">Results &amp; publish</a>
+    </div>
+  </div>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <!-- Filter Pills & Search -->
+  <div class="ef-card p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Grading status filters">
+      <a th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, q=${q})}"
+         th:class="${gradingStatus == null} ? 'ef-btn-primary px-3 py-1.5 text-xs' : 'ef-btn-outline px-3 py-1.5 text-xs'">
+        All submissions
+      </a>
+      <a th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, gradingStatus='PENDING_REVIEW', q=${q})}"
+         th:class="${gradingStatus == pendingStatus} ? 'ef-btn-primary px-3 py-1.5 text-xs' : 'ef-btn-outline px-3 py-1.5 text-xs'">
+        Needs review
+      </a>
+      <a th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, gradingStatus='FINALIZED', q=${q})}"
+         th:class="${gradingStatus == finalizedStatus} ? 'ef-btn-primary px-3 py-1.5 text-xs' : 'ef-btn-outline px-3 py-1.5 text-xs'">
+        Finalized
+      </a>
+    </div>
+
+    <form th:action="@{/teacher/exams/{id}/submissions(id=${exam.id})}" method="get" class="flex flex-wrap items-center gap-2">
+      <input th:if="${gradingStatus != null}" type="hidden" name="gradingStatus" th:value="${gradingStatus}" />
+      <input name="q" th:value="${q}" placeholder="Search student name, email, or code..." class="ef-input w-64" />
+      <button type="submit" class="ef-btn-secondary">Search</button>
+      <a th:if="${q != null and !#strings.isEmpty(q)}"
+         th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, gradingStatus=${gradingStatus})}"
+         class="ef-btn-ghost text-xs">Clear</a>
+    </form>
+  </div>
+
+  <!-- Empty State -->
+  <div th:if="${#lists.isEmpty(page.content)}"
+       th:replace="~{fragments/components :: emptyState('No submissions match', 'No submitted attempts match the active filter for this exam.', '/teacher/exams/' + ${exam.id} + '/submissions', 'Clear filters')}">
+  </div>
+
+  <!-- Submissions Table -->
+  <div th:unless="${#lists.isEmpty(page.content)}" class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Attempt</th>
+          <th>Submitted</th>
+          <th>Score</th>
+          <th>Status</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${page.content}">
+          <td>
+            <p class="font-medium text-foreground" th:text="${row.studentName ?: 'Unknown Student'}">Student Name</p>
+            <p th:if="${row.studentCode != null}" class="font-mono text-xs text-muted-foreground" th:text="${row.studentCode}">STU-001</p>
+          </td>
+          <td class="font-mono tabular-nums" th:text="'#' + ${row.attemptNumber}">#1</td>
+          <td>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs text-foreground"
+                    th:text="${row.submittedAt != null ? #temporals.format(row.submittedAt, 'yyyy-MM-dd HH:mm') + ' UTC' : '—'}">2026-12-01 09:00 UTC</span>
+              <span class="ef-badge ef-badge-draft text-[11px]" th:text="${row.submissionType}">MANUAL</span>
+            </div>
+          </td>
+          <td class="font-mono tabular-nums">
+            <span th:if="${row.score != null}" th:text="${row.score} + ' / ' + ${exam.totalMarks}">0.00 / 10.00</span>
+            <span th:unless="${row.score != null}" class="text-muted-foreground">Pending</span>
+          </td>
+          <td>
+            <span th:replace="~{fragments/components :: statusBadge(${row.gradingStatus})}"></span>
+          </td>
+          <td class="text-right whitespace-nowrap">
+            <a th:href="@{/teacher/attempts/{attemptId}/grade(attemptId=${row.attemptId})}"
+               th:class="${row.gradingStatus == pendingStatus} ? 'ef-btn-primary px-3 py-1.5 text-xs' : 'ef-btn-outline px-3 py-1.5 text-xs'"
+               th:text="${row.gradingStatus == pendingStatus} ? 'Grade' : 'Review'">Grade</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div th:if="${page.totalPages > 1}" class="flex items-center justify-between text-sm text-muted-foreground">
+    <span>
+      Page <strong class="font-mono text-foreground" th:text="${page.page + 1}">1</strong>
+      of <strong class="font-mono text-foreground" th:text="${page.totalPages}">1</strong>
+      (<span th:text="${page.totalElements}">0</span> submissions)
+    </span>
+    <div class="flex items-center gap-2">
+      <a th:if="${page.page > 0}"
+         th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, page=${page.page - 1}, gradingStatus=${gradingStatus}, q=${q})}"
+         class="ef-btn-outline">Previous</a>
+      <a th:if="${page.page + 1 < page.totalPages}"
+         th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, page=${page.page + 1}, gradingStatus=${gradingStatus}, q=${q})}"
+         class="ef-btn-outline">Next</a>
+    </div>
+  </div>
+</section>
+</html>
