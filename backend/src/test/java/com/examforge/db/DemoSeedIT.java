@@ -15,8 +15,10 @@ import com.examforge.user.UserRepository;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.test.context.ActiveProfiles;
 
+@AutoConfigureMetrics
 @ActiveProfiles({"test", "demo"})
 class DemoSeedIT extends AbstractIntegrationTest {
 
