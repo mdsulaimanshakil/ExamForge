@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Platform Analytics', 'admin-analytics', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('Platform analytics', 'System-wide participation, role distribution, and 14-day exam activity.', ~{::admAnActions})}"></div>
+  <div th:remove="all">
+    <div th:fragment="admAnActions" class="flex flex-wrap items-center gap-2">
+      <a th:href="@{/admin/exams}" class="ef-btn-outline">Exam oversight</a>
+      <a th:href="@{/admin/audit}" class="ef-btn-secondary">Audit log</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div th:replace="~{fragments/components :: statCard('Total Users', ${dashboard.usersByRole.total}, 'Admins ' + ${dashboard.usersByRole.admins} + ' · Teachers ' + ${dashboard.usersByRole.teachers} + ' · Students ' + ${dashboard.usersByRole.students})}"></div>
+    <div th:replace="~{fragments/components :: statCard('Live Exams', ${dashboard.liveExams}, null)}"></div>
+    <div th:replace="~{fragments/components :: statCard('Attempts Today', ${dashboard.attemptsToday}, null)}"></div>
+    <div th:replace="~{fragments/components :: statCard('Overall Pass Rate', ${dashboard.overallPassRate} + '%', ${dashboard.pendingReviews} + ' pending reviews')}"></div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="ef-card p-5 lg:col-span-2 space-y-3">
+      <h2 class="text-sm font-semibold text-foreground">Daily exam activity (last 14 days)</h2>
+      <div class="h-64"><canvas id="admin-daily-chart" aria-label="14-day exam attempt volume chart"></canvas></div>
+    </div>
+    <div class="ef-card p-5 space-y-3">
+      <h2 class="text-sm font-semibold text-foreground">Users by role</h2>
+      <div class="h-64"><canvas id="admin-roles-chart" aria-label="Users by role doughnut chart"></canvas></div>
+    </div>
+  </div>
+
+  <script type="application/json" id="admin-analytics-data" th:utext="${adminChartJson}">{}</script>
+  <script th:src="@{/js/analytics-charts.js}" defer></script>
+</section>
+</html>
+

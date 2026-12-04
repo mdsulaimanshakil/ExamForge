@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Exam Analytics', 'teacher-analytics', ~{::section})}">
+<section class="space-y-6">
+  <th:block th:if="${!hasExams}">
+    <div th:replace="~{fragments/components :: emptyState('No exams to analyze', 'Create and publish an exam to view score distributions and item analysis.', '/teacher/exams/new', 'Create exam')}"></div>
+  </th:block>
+
+  <th:block th:if="${hasExams}">
+    <div th:replace="~{fragments/components :: pageHeader('Exam analytics', ${summary.examTitle}, ~{::anActions})}"></div>
+    <div th:remove="all">
+      <div th:fragment="anActions" class="flex flex-wrap items-center gap-2">
+        <select th:if="${!#lists.isEmpty(examOptions)}" data-ef-exam-select aria-label="Switch exam" class="ef-input w-56 text-sm">
+          <option th:each="opt : ${examOptions}" th:value="${opt.examId}" th:selected="${opt.examId == summary.examId}"
+                  th:text="${opt.title + ' (' + opt.status + ')'}">Exam</option>
+        </select>
+        <a th:href="@{/teacher/exams/{id}(id=${summary.examId})}" class="ef-btn-outline">Exam detail</a>
+        <a th:href="@{/teacher/exams/{id}/results(id=${summary.examId})}" class="ef-btn-secondary">Results</a>
+      </div>
+    </div>
+
+    <!-- 5 KPI Cards -->
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div th:replace="~{fragments/components :: statCard('Mean Score', ${summary.average}, ${summary.finalized} + ' finalized / ' + ${summary.attempts} + ' attempts')}"></div>
+      <div th:replace="~{fragments/components :: statCard('Median', ${summary.median}, null)}"></div>
+      <div th:replace="~{fragments/components :: statCard('Std Dev', ${summary.stdDev}, null)}"></div>
+      <div th:replace="~{fragments/components :: statCard('Pass Rate', ${summary.passRate} + '%', null)}"></div>
+      <div th:replace="~{fragments/components :: statCard('High / Low', ${summary.highest} + ' / ' + ${summary.lowest}, null)}"></div>
+    </div>
+
+    <!-- Charts Section or 0-Attempt State -->
+    <div th:if="${summary.finalized == 0}"
+         th:replace="~{fragments/components :: emptyState('No finalized attempts yet', 'Score distribution and item statistics will populate once attempts are graded and finalized.', '/teacher/exams/' + ${summary.examId} + '/submissions', 'View submissions')}">
+    </div>
+
+    <div th:unless="${summary.finalized == 0}" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div class="ef-card p-5 lg:col-span-2 space-y-3">
+        <h2 class="text-sm font-semibold text-foreground">Score distribution (10 bins)</h2>
+        <div class="h-64"><canvas id="score-histogram-chart" aria-label="Score distribution histogram"></canvas></div>
+      </div>
+      <div class="ef-card p-5 space-y-3">
+        <h2 class="text-sm font-semibold text-foreground">Participation breakdown</h2>
+        <div class="h-52"><canvas id="participation-donut-chart" aria-label="Student participation breakdown"></canvas></div>
+        <p class="text-xs font-mono text-muted-foreground" th:if="${summary.participation != null}"
+           th:text="'Submitted: ' + ${summary.participation.submitted} + ' | Auto: ' + ${summary.participation.autoSubmitted} + ' | Active: ' + ${summary.participation.inProgress} + ' | Eligible: ' + ${summary.participation.eligibleStudents}"></p>
+      </div>
+    </div>
+
+    <!-- Item Analysis Table -->
+    <div class="space-y-3">
+      <h2 class="text-base font-semibold text-foreground">Question item analysis</h2>
+      <div th:if="${#lists.isEmpty(items)}" class="ef-card p-6 text-sm text-muted-foreground">No frozen questions on this exam yet.</div>
+      <div th:unless="${#lists.isEmpty(items)}" class="ef-table-wrap">
+        <table class="ef-table" id="item-analysis-table">
+          <thead>
+            <tr><th>#</th><th>Question</th><th>Attempted</th><th>p-value</th><th>Discrim. (D)</th><th>Unanswered</th><th>Diagnostic Flag</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="item : ${items}">
+              <td class="font-mono font-semibold" th:text="'Q' + ${item.position}">Q1</td>
+              <td class="max-w-md truncate text-sm text-foreground" th:text="${cleanStems[item.examQuestionId]}">Stem</td>
+              <td class="font-mono tabular-nums" th:text="${item.correct} + ' / ' + ${item.attempted}">0 / 0</td>
+              <td class="font-mono tabular-nums" th:text="${item.pValue}">0.00</td>
+              <td class="font-mono tabular-nums" th:text="${item.discrimination}">0.00</td>
+              <td class="font-mono tabular-nums" th:text="${item.unansweredRate}">0.00</td>
+              <td>
+                <span th:if="${item.flag == 'TOO_HARD'}" class="ef-badge ef-badge-cancelled">Too Hard</span>
+                <span th:if="${item.flag == 'BALANCED'}" class="ef-badge ef-badge-published">Balanced</span>
+                <span th:if="${item.flag == 'TOO_EASY'}" class="ef-badge ef-badge-live">Too Easy</span>
+                <span th:if="${item.flag == 'POOR_DISCRIMINATION'}" class="ef-badge ef-badge-pending-review">Poor Discrim.</span>
+                <span th:if="${item.flag == 'INSUFFICIENT_DATA'}" class="ef-badge ef-badge-draft">Insufficient Data</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </th:block>
+
+  <script type="application/json" id="exam-analytics-data" th:utext="${analyticsJson}">{}</script>
+  <script th:src="@{/js/analytics-charts.js}" defer></script>
+</section>
+</html>
+

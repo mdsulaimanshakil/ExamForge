@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Performance Analytics', 'student-results', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('My performance analytics', ${perf.studentName}, ~{::stuAnActions})}"></div>
+  <div th:remove="all">
+    <div th:fragment="stuAnActions" class="flex flex-wrap items-center gap-2">
+      <a th:href="@{/student/results}" class="ef-btn-outline">My results</a>
+      <a th:href="@{/student/exams}" class="ef-btn-secondary">Browse exams</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div th:replace="~{fragments/components :: statCard('Published Exams Taken', ${perf.examsTaken}, null)}"></div>
+    <div th:replace="~{fragments/components :: statCard('Average Percentage', ${perf.averagePercentage} + '%', null)}"></div>
+    <div th:replace="~{fragments/components :: statCard('Highest / Best Rank', ${perf.highestPercentage} + '%', ${perf.bestRank != null ? 'Best Rank #' + perf.bestRank : 'Unranked'})}"></div>
+  </div>
+
+  <div th:if="${#lists.isEmpty(perf.history)}"
+       th:replace="~{fragments/components :: emptyState('No published analytics yet', 'Your score trend chart will appear once graded exam results are published.', '/student/exams', 'Browse exams')}">
+  </div>
+
+  <th:block th:unless="${#lists.isEmpty(perf.history)}">
+    <div class="ef-card p-5 space-y-3">
+      <h2 class="text-sm font-semibold text-foreground">Score trend across published exams</h2>
+      <div class="h-64"><canvas id="student-trend-chart" aria-label="Student score trend line chart"></canvas></div>
+    </div>
+
+    <div class="ef-table-wrap">
+      <table class="ef-table">
+        <thead>
+          <tr><th>Exam</th><th>Date</th><th>Score</th><th>Percentage</th><th>Rank</th><th>Outcome</th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="p : ${perf.history}">
+            <td class="font-medium text-foreground" th:text="${p.title}">Exam</td>
+            <td class="font-mono text-xs text-muted-foreground" th:text="${historyDates[p.examId]}">Dec 04</td>
+            <td class="font-mono tabular-nums" th:text="${p.score} + ' / ' + ${p.totalMarks}">85 / 100</td>
+            <td class="font-mono tabular-nums" th:text="${p.percentage} + '%'">85%</td>
+            <td class="font-mono tabular-nums" th:text="${p.rank != null ? '#' + p.rank + ' / ' + p.rankOutOf : '—'}">#1 / 10</td>
+            <td>
+              <span th:if="${p.passed != null and p.passed}" class="ef-badge ef-badge-published">Passed</span>
+              <span th:if="${p.passed != null and !p.passed}" class="ef-badge ef-badge-cancelled">Failed</span>
+              <span th:if="${p.passed == null}" class="ef-badge ef-badge-draft">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </th:block>
+
+  <script type="application/json" id="student-analytics-data" th:utext="${studentChartJson}">{}</script>
+  <script th:src="@{/js/analytics-charts.js}" defer></script>
+</section>
+</html>
+
