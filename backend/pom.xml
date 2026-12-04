@@ -29,8 +29,8 @@
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
 
-        <!-- Coverage gate (bundle line ratio). Raised to 0.70 on Day 6. -->
-        <jacoco.minimum.line.coverage>0.50</jacoco.minimum.line.coverage>
+        <!-- Coverage gate (bundle line ratio). Raised to 0.70 at Checkpoint R3. -->
+        <jacoco.minimum.line.coverage>0.70</jacoco.minimum.line.coverage>
 
         <!-- Server-side Markdown rendering + sanitising (Thymeleaf SSR) -->
         <commonmark.version>0.24.0</commonmark.version>
@@ -296,6 +296,19 @@
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
                                             <minimum>${jacoco.minimum.line.coverage}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <element>PACKAGE</element>
+                                    <includes>
+                                        <include>com/examforge/grading/engine</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
