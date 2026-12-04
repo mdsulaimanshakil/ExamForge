@@ -211,7 +211,7 @@ class ResultExportIT extends AbstractIntegrationTest {
         assertThat(new String(pdfBytes, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
         try (PdfReader reader = new PdfReader(pdfBytes)) {
             assertThat(reader.getNumberOfPages()).isGreaterThanOrEqualTo(1);
-            String pageText = new PdfTextExtractor(reader).getTextFromPage(1);
+            String pageText = new PdfTextExtractor(reader).getTextFromPage(1).replaceAll("\\s+", " ");
             assertThat(pageText).contains("Architecture Export Exam").contains("Alice Candidate");
         }
 
