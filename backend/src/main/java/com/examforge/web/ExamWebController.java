@@ -473,6 +473,7 @@ public class ExamWebController {
                 questionService.search(filter, firstPage, user).content();
         List<QuestionSummary> available =
                 found.stream().filter(qs -> !assigned.contains(qs.id())).toList();
+        model.addAttribute("exam", exam);
         model.addAttribute("pickerQuestions", available);
         model.addAttribute("types", QuestionType.values());
         model.addAttribute("difficulties", Difficulty.values());
