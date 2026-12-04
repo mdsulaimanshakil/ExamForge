@@ -9,4 +9,8 @@ public interface ExamQuestionRepository extends JpaRepository<ExamQuestion, Long
     List<ExamQuestion> findByExamIdOrderByPositionAsc(Long examId);
 
     Optional<ExamQuestion> findByExamIdAndId(Long examId, Long examQuestionId);
+
+    long countByExamId(Long examId);
+
+    void deleteByExamId(Long examId);
 }
