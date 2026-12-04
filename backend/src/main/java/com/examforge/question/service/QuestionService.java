@@ -141,9 +141,7 @@ public class QuestionService {
         question.setNumericTolerance(request.numericTolerance());
         question.setReferenceAnswer(trimToNull(request.referenceAnswer()));
 
-        question.getOptions().clear();
-        questionRepository.flush();
-        applyOptions(question, request.options());
+        replaceOptions(question, request.options());
 
         question.getTags().clear();
         question.getTags().addAll(resolveTags(request.tags()));
@@ -229,6 +227,26 @@ public class QuestionService {
         int position = 1;
         for (QuestionOptionRequest opt : options) {
             question.addOption(new QuestionOption(position++, opt.content().trim(), opt.correct()));
+        }
+    }
+
+    private void replaceOptions(Question question, List<QuestionOptionRequest> incoming) {
+        List<QuestionOptionRequest> target = incoming == null ? List.of() : incoming;
+        List<QuestionOption> existing = question.getOptions();
+        int common = Math.min(existing.size(), target.size());
+        for (int i = 0; i < common; i++) {
+            QuestionOption opt = existing.get(i);
+            QuestionOptionRequest req = target.get(i);
+            opt.setPosition(i + 1);
+            opt.setContent(req.content().trim());
+            opt.setCorrect(req.correct());
+        }
+        if (existing.size() > target.size()) {
+            existing.subList(target.size(), existing.size()).clear();
+        }
+        for (int i = common; i < target.size(); i++) {
+            QuestionOptionRequest req = target.get(i);
+            question.addOption(new QuestionOption(i + 1, req.content().trim(), req.correct()));
         }
     }
 
