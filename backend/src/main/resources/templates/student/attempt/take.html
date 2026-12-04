@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/exam-layout :: examPage(${attemptSession.examTitle}, ~{::examTopbar}, ~{::examMain})}">
+<body>
+
+<!-- Distraction-free sticky topbar fragment -->
+<div th:fragment="examTopbar" class="flex w-full items-center justify-between gap-3">
+  <div class="flex min-w-0 items-center gap-2.5">
+    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+      </svg>
+    </span>
+    <span class="truncate text-sm font-semibold text-foreground" th:text="${attemptSession.examTitle}">Exam</span>
+  </div>
+
+  <div class="flex shrink-0 items-center gap-2.5">
+    <!-- Autosave indicator -->
+    <span id="ef-save-indicator"
+          aria-live="polite"
+          class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground">
+      All changes saved
+    </span>
+
+    <!-- Server-synced Countdown Timer -->
+    <div id="ef-timer-pill"
+         class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-3 py-1 font-mono text-sm font-semibold tabular-nums text-foreground">
+      <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+      </svg>
+      <span id="ef-timer-text">--:--:--</span>
+    </div>
+    <span id="ef-timer-announce" class="sr-only" aria-live="assertive"></span>
+
+    <button id="ef-mobile-nav-btn" type="button" class="ef-btn-outline lg:hidden px-2.5 py-1 text-xs">
+      Questions
+    </button>
+
+    <button id="ef-open-review-btn" type="button" class="ef-btn-primary px-3 py-1.5 text-xs sm:text-sm">
+      Review &amp; Submit
+    </button>
+  </div>
+</div>
+
+<!-- Main distraction-free exam runner stage -->
+<div th:fragment="examMain" class="space-y-4">
+  <!-- Offline Warning Banner -->
+  <div id="ef-offline-banner" role="alert"
+       class="hidden rounded-lg border border-warning/50 bg-warning/15 px-4 py-2.5 text-sm text-foreground">
+    <strong>Offline — answers are kept on this device.</strong>
+    Changes remain safely queued locally and will sync automatically when connectivity returns.
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left Column: Question Stage -->
+    <div class="lg:col-span-8 xl:col-span-9 space-y-4">
+      <div th:if="${#lists.isEmpty(attemptSession.questions)}" class="ef-card p-6 text-sm text-muted-foreground">
+        No questions found in this exam attempt.
+      </div>
+
+      <th:block th:each="q, iter : ${attemptSession.questions}"
+                th:with="qType=${q.type.name()},
+                         isFlagged=${flaggedMap[q.examQuestionId] == true}">
+        <fieldset th:id="'ef-q-card-' + ${q.examQuestionId}"
+                  th:data-question-index="${iter.index}"
+                  th:data-exam-question-id="${q.examQuestionId}"
+                  th:data-question-type="${qType}"
+                  th:class="${iter.index == 0} ? 'ef-card p-6 space-y-5' : 'ef-card p-6 space-y-5 hidden'">
+          <legend class="sr-only" th:text="'Question ' + ${iter.count} + ' of ' + ${#lists.size(attemptSession.questions)}">Question</legend>
+
+          <!-- Question Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 tabindex="-1"
+                  class="text-sm font-semibold text-foreground focus:outline-none"
+                  data-ef-question-heading
+                  th:text="'Question ' + ${iter.count} + ' of ' + ${#lists.size(attemptSession.questions)}">Question 1</h1>
+              <span class="ef-badge ef-badge-draft" th:text="${#strings.replace(qType, '_', ' ')}">MCQ</span>
+              <span class="ef-badge ef-badge-published font-mono tabular-nums"
+                    th:text="${q.marks + ' marks'}">2.00 marks</span>
+            </div>
+
+            <button type="button"
+                    data-ef-flag-btn
+                    th:data-exam-question-id="${q.examQuestionId}"
+                    th:aria-pressed="${isFlagged}"
+                    th:class="${isFlagged}
+                      ? 'ef-btn-outline border-warning text-warning px-3 py-1 text-xs'
+                      : 'ef-btn-outline px-3 py-1 text-xs'">
+              <span data-ef-flag-label th:text="${isFlagged ? '★ Flagged' : '☆ Flag for Review'}">☆ Flag for Review</span>
+            </button>
+          </div>
+
+          <!-- Sanitised Markdown Question Stem -->
+          <div class="prose prose-sm max-w-none text-foreground" th:utext="${renderedStems[q.examQuestionId]}">Question stem</div>
+
+          <!-- Answer Input per Question Type -->
+          <div class="space-y-2.5 pt-1">
+            <!-- MCQ Single Choice -->
+            <th:block th:if="${qType == 'MCQ'}">
+              <p class="text-xs text-muted-foreground">Choose one answer:</p>
+              <div class="space-y-2" th:with="selectedId=${selectedMcqIds[q.examQuestionId]}">
+                <label th:each="opt, optIter : ${q.options}"
+                       class="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-background p-3.5 hover:bg-muted/40 transition-colors">
+                  <input type="radio"
+                         th:name="'q-input-' + ${q.examQuestionId}"
+                         th:value="${opt.id}"
+                         th:checked="${selectedId != null and selectedId == opt.id}"
+                         th:data-exam-question-id="${q.examQuestionId}"
+                         th:data-option-index="${optIter.count}"
+                         data-ef-mcq-input
+                         class="mt-0.5 h-4 w-4 text-primary border-border focus:ring-primary" />
+                  <span class="font-mono text-xs font-semibold text-muted-foreground pt-0.5" th:text="${optIter.count} + '.'">1.</span>
+                  <span class="text-sm text-foreground" th:text="${opt.content}">Option text</span>
+                </label>
+              </div>
+            </th:block>
+
+            <!-- Multi-Select Checkboxes -->
+            <th:block th:if="${qType == 'MULTI_SELECT'}">
+              <p class="text-xs text-muted-foreground">Select all that apply:</p>
+              <div class="space-y-2" th:with="selectedList=${selectedMultiIds[q.examQuestionId]}">
+                <label th:each="opt, optIter : ${q.options}"
+                       class="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-background p-3.5 hover:bg-muted/40 transition-colors">
+                  <input type="checkbox"
+                         th:name="'q-input-' + ${q.examQuestionId}"
+                         th:value="${opt.id}"
+                         th:checked="${selectedList != null and selectedList.contains(opt.id)}"
+                         th:data-exam-question-id="${q.examQuestionId}"
+                         th:data-option-index="${optIter.count}"
+                         data-ef-multi-input
+                         class="mt-0.5 h-4 w-4 rounded text-primary border-border focus:ring-primary" />
+                  <span class="font-mono text-xs font-semibold text-muted-foreground pt-0.5" th:text="${optIter.count} + '.'">1.</span>
+                  <span class="text-sm text-foreground" th:text="${opt.content}">Option text</span>
+                </label>
+              </div>
+            </th:block>
+
+            <!-- Numeric Input -->
+            <th:block th:if="${qType == 'NUMERIC'}">
+              <div class="space-y-1.5 max-w-sm"
+                   th:with="numVal=${numericValues[q.examQuestionId] != null ? numericValues[q.examQuestionId] : ''}">
+                <label th:for="'num-' + ${q.examQuestionId}" class="block text-xs font-medium text-muted-foreground">
+                  Enter a numeric value
+                </label>
+                <input th:id="'num-' + ${q.examQuestionId}"
+                       type="text"
+                       inputmode="decimal"
+                       autocomplete="off"
+                       th:value="${numVal}"
+                       th:data-exam-question-id="${q.examQuestionId}"
+                       data-ef-numeric-input
+                       placeholder="e.g. 42 or 3.1416"
+                       class="ef-input font-mono tabular-nums" />
+                <p data-ef-numeric-error class="hidden text-xs text-destructive">Enter a valid number (for example -12.5 or 3.14).</p>
+              </div>
+            </th:block>
+
+            <!-- Short Answer Textarea -->
+            <th:block th:if="${qType == 'SHORT_ANSWER'}">
+              <div class="space-y-1.5"
+                   th:with="saVal=${shortAnswerTexts[q.examQuestionId] != null ? shortAnswerTexts[q.examQuestionId] : ''}">
+                <label th:for="'sa-' + ${q.examQuestionId}" class="block text-xs font-medium text-muted-foreground">
+                  Your written response
+                </label>
+                <textarea th:id="'sa-' + ${q.examQuestionId}"
+                          rows="6"
+                          th:maxlength="${maxShortAnswerLength}"
+                          th:text="${saVal}"
+                          th:data-exam-question-id="${q.examQuestionId}"
+                          data-ef-short-input
+                          placeholder="Write your concise answer here..."
+                          class="ef-input resize-y"></textarea>
+                <div class="flex justify-end text-xs text-muted-foreground">
+                  <span data-ef-char-counter class="font-mono tabular-nums">0 / 5000</span>
+                </div>
+              </div>
+            </th:block>
+          </div>
+        </fieldset>
+      </th:block>
+
+      <!-- Footer Navigation Controls -->
+      <div class="ef-card flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <button id="ef-prev-btn" type="button" class="ef-btn-outline">&larr; Previous</button>
+        <button id="ef-clear-btn" type="button" class="ef-btn-ghost text-xs">Clear answer</button>
+        <button id="ef-next-btn" type="button" class="ef-btn-primary">Next &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Right Column: Question Navigator Palette -->
+    <aside id="ef-navigator-drawer"
+           aria-label="Question navigator"
+           class="fixed inset-x-0 bottom-0 z-30 hidden max-h-[80vh] overflow-y-auto rounded-t-2xl border-t border-border bg-card p-5 shadow-xl lg:static lg:z-auto lg:block lg:col-span-4 xl:col-span-3 lg:max-h-none lg:rounded-xl lg:border lg:shadow-sm lg:h-fit lg:sticky lg:top-20 space-y-4">
+      <div class="flex items-center justify-between border-b border-border pb-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Questions</h2>
+        <div class="flex items-center gap-2">
+          <span id="ef-nav-progress" class="font-mono text-xs font-medium tabular-nums text-foreground"
+                th:text="'0 / ' + ${#lists.size(attemptSession.questions)} + ' answered'">0 / 0 answered</span>
+          <button id="ef-close-nav-btn" type="button" class="ef-btn-ghost lg:hidden px-2 py-1 text-xs">Close</button>
+        </div>
+      </div>
+
+      <div id="ef-nav-grid" class="grid grid-cols-5 gap-2">
+        <button th:each="q, iter : ${attemptSession.questions}"
+                type="button"
+                data-ef-nav-btn
+                th:data-question-index="${iter.index}"
+                th:data-exam-question-id="${q.examQuestionId}"
+                class="flex h-10 items-center justify-center gap-0.5 rounded-lg border border-border bg-background font-mono text-xs font-semibold tabular-nums text-foreground hover:bg-muted transition-colors">
+          <span th:text="${iter.count}">1</span>
+          <span class="sr-only" data-ef-nav-sr>unanswered</span>
+        </button>
+      </div>
+
+      <dl class="grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+        <div class="flex items-center gap-1.5">
+          <span class="h-3 w-3 rounded border-2 border-primary bg-primary/15" aria-hidden="true"></span>
+          <span>Current</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="h-3 w-3 rounded bg-success/25 border border-success" aria-hidden="true"></span>
+          <span>&#9632; Answered</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="h-3 w-3 rounded bg-warning/25 border border-warning" aria-hidden="true"></span>
+          <span>&#9733; Flagged</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="h-3 w-3 rounded border border-border bg-background" aria-hidden="true"></span>
+          <span>&#9633; Unanswered</span>
+        </div>
+      </dl>
+
+      <div class="border-t border-border pt-3 text-[11px] text-muted-foreground space-y-1">
+        <p>Shortcuts: <kbd class="rounded border border-border px-1 font-mono">&larr;</kbd> / <kbd class="rounded border border-border px-1 font-mono">&rarr;</kbd> navigate, <kbd class="rounded border border-border px-1 font-mono">1</kbd>-<kbd class="rounded border border-border px-1 font-mono">9</kbd> pick, <kbd class="rounded border border-border px-1 font-mono">B</kbd> flag.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Review & Submit Confirmation Modal -->
+  <div id="ef-review-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ef-review-title">
+    <div class="ef-card w-full max-w-lg p-6 space-y-5">
+      <div class="space-y-1">
+        <h2 id="ef-review-title" class="text-lg font-semibold text-foreground">Review &amp; Submit Exam</h2>
+        <p class="text-sm text-muted-foreground">Review your progress before locking in your final submission. You cannot edit answers after submitting.</p>
+      </div>
+
+      <dl class="grid grid-cols-3 gap-3 text-center">
+        <div class="rounded-lg border border-border bg-muted/40 p-3">
+          <dt class="text-xs text-muted-foreground">Answered</dt>
+          <dd id="ef-review-answered" class="mt-1 font-mono text-xl font-bold tabular-nums text-success">0</dd>
+        </div>
+        <div class="rounded-lg border border-border bg-muted/40 p-3">
+          <dt class="text-xs text-muted-foreground">Unanswered</dt>
+          <dd id="ef-review-unanswered" class="mt-1 font-mono text-xl font-bold tabular-nums text-foreground">0</dd>
+        </div>
+        <div class="rounded-lg border border-border bg-muted/40 p-3">
+          <dt class="text-xs text-muted-foreground">Flagged</dt>
+          <dd id="ef-review-flagged" class="mt-1 font-mono text-xl font-bold tabular-nums text-warning">0</dd>
+        </div>
+      </dl>
+
+      <div id="ef-review-jump-section" class="space-y-2 hidden">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Jump back to unanswered or flagged</p>
+        <div id="ef-review-jump-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 border-t border-border pt-4">
+        <button id="ef-cancel-review-btn" type="button" class="ef-btn-secondary">Continue Editing</button>
+        <button id="ef-confirm-submit-btn" type="button" class="ef-btn-primary">Submit Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-sensitive attempt bootstrap JSON & external runner module -->
+  <script type="application/json" id="attempt-bootstrap" th:utext="${bootstrapJson}">{}</script>
+  <script th:src="@{/js/exam-taking.js}" defer></script>
+</div>
+</body>
+</html>

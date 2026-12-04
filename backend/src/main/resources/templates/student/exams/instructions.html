@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${exam.title}, 'student-exams', ~{::section})}">
+<section class="mx-auto max-w-3xl space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <a th:href="@{/student/exams}" class="text-xs font-medium text-muted-foreground hover:text-foreground">&larr; Back to My Exams</a>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-foreground" th:text="${exam.title}">Exam Title</h1>
+      <p class="text-sm text-muted-foreground" th:text="${exam.subject}">Subject</p>
+    </div>
+    <span th:replace="~{fragments/components :: statusBadge(${exam.availability})}"></span>
+  </div>
+
+  <div th:if="${errorMessage}" role="alert"
+       class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+       th:text="${errorMessage}">Error message</div>
+
+  <!-- Rules Summary Grid -->
+  <div class="ef-card p-6 space-y-5">
+    <h2 class="text-base font-semibold text-foreground">Examination Rules</h2>
+
+    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3 text-sm">
+      <div class="rounded-lg border border-border bg-muted/30 p-3">
+        <dt class="text-xs text-muted-foreground">Allowed Duration</dt>
+        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground"
+            th:text="${exam.effectiveDurationMinutes + ' min'}">60 min</dd>
+        <dd th:if="${exam.durationMinutes != null and exam.effectiveDurationMinutes < exam.durationMinutes}"
+            class="mt-0.5 text-[11px] text-warning"
+            th:text="'Capped from ' + ${exam.durationMinutes} + 'm by closing window'">Capped</dd>
+      </div>
+      <div class="rounded-lg border border-border bg-muted/30 p-3">
+        <dt class="text-xs text-muted-foreground">Questions</dt>
+        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground" th:text="${exam.questionCount}">20</dd>
+      </div>
+      <div class="rounded-lg border border-border bg-muted/30 p-3">
+        <dt class="text-xs text-muted-foreground">Total / Passing</dt>
+        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground"
+            th:text="${exam.totalMarks + ' / ' + exam.passingMarks}">40 / 20</dd>
+      </div>
+      <div class="rounded-lg border border-border bg-muted/30 p-3">
+        <dt class="text-xs text-muted-foreground">Attempts Used</dt>
+        <dd class="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground"
+            th:text="${exam.attemptsUsed + ' / ' + exam.maxAttempts}">0 / 1</dd>
+      </div>
+      <div class="rounded-lg border border-border bg-muted/30 p-3">
+        <dt class="text-xs text-muted-foreground">Window Opens</dt>
+        <dd class="mt-1 font-mono text-xs font-medium tabular-nums text-foreground"
+            th:text="${exam.windowStart != null ? #temporals.format(exam.windowStart, 'yyyy-MM-dd HH:mm') + ' UTC' : '—'}">—</dd>
+      </div>
+      <div class="rounded-lg border border-border bg-muted/30 p-3">
+        <dt class="text-xs text-muted-foreground">Window Closes</dt>
+        <dd class="mt-1 font-mono text-xs font-medium tabular-nums text-foreground"
+            th:text="${exam.windowEnd != null ? #temporals.format(exam.windowEnd, 'yyyy-MM-dd HH:mm') + ' UTC' : '—'}">—</dd>
+      </div>
+    </dl>
+
+    <div th:if="${exam.negativeMarkingEnabled}" role="note"
+         class="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground">
+      <strong class="font-semibold">Negative Marking Active:</strong>
+      Incorrect answers deduct <span class="font-mono font-semibold" th:text="${exam.negativeMarkRatio}">0.25</span>&times; question marks. Unanswered questions receive 0 marks.
+    </div>
+
+    <div th:if="${!#strings.isEmpty(descriptionHtml)}" class="space-y-1.5 border-t border-border pt-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Overview</h3>
+      <div class="prose prose-sm max-w-none text-foreground" th:utext="${descriptionHtml}">Description</div>
+    </div>
+
+    <div th:if="${!#strings.isEmpty(instructionsHtml)}" class="space-y-1.5 border-t border-border pt-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Instructions</h3>
+      <div class="prose prose-sm max-w-none text-foreground" th:utext="${instructionsHtml}">Instructions</div>
+    </div>
+  </div>
+
+  <!-- Start / Resume Card -->
+  <div class="ef-card p-6 space-y-4">
+    <div th:if="${exam.availability != null and exam.availability.name() == 'UPCOMING'}"
+         class="text-sm text-muted-foreground">
+      This examination has not opened yet. Return once the scheduled start window begins.
+    </div>
+
+    <div th:if="${exam.availability != null and exam.availability.name() == 'ENDED'}"
+         class="text-sm text-muted-foreground">
+      The submission window for this examination has closed.
+    </div>
+
+    <div th:if="${attemptsExhausted}" class="text-sm text-muted-foreground">
+      You have used all <span class="font-mono font-semibold" th:text="${exam.maxAttempts}">1</span> allowed attempts for this exam.
+    </div>
+
+    <form th:if="${canStart}"
+          id="ef-start-exam-form"
+          th:action="@{/student/exams/{id}/start(id=${exam.examId})}"
+          method="post"
+          class="space-y-4">
+      <div th:if="${exam.requiresAccessCode and !isResume}" class="space-y-1.5">
+        <label for="exam-access-code" class="block text-sm font-medium text-foreground">Access Code</label>
+        <input id="exam-access-code" name="accessCode" type="text" required autocomplete="off"
+               placeholder="Enter the instructor access code" class="ef-input max-w-sm" />
+      </div>
+
+      <label class="flex items-start gap-2.5 text-sm text-foreground cursor-pointer select-none">
+        <input id="ef-rules-ack" type="checkbox" required
+               class="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary" />
+        <span>I understand the exam rules, timing policy, and that answers auto-submit when the deadline expires.</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <a th:href="@{/student/exams}" class="ef-btn-secondary">Cancel</a>
+        <button id="ef-start-exam-btn" type="submit" class="ef-btn-primary"
+                th:text="${isResume ? 'Resume Attempt' : 'Start Exam'}">Start Exam</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      var cb = document.getElementById("ef-rules-ack");
+      var btn = document.getElementById("ef-start-exam-btn");
+      if (!cb || !btn) return;
+      btn.disabled = !cb.checked;
+      cb.addEventListener("change", function () {
+        btn.disabled = !cb.checked;
+      });
+    })();
+  </script>
+</section>
+</html>
