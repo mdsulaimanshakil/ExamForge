@@ -7,7 +7,12 @@
     <div th:fragment="resActions" class="flex flex-wrap items-center gap-2">
       <a th:href="@{/teacher/exams/{id}(id=${exam.id})}" class="ef-btn-outline">Back to exam</a>
       <a th:href="@{/teacher/exams/{id}/submissions(id=${exam.id})}" class="ef-btn-outline">Submissions</a>
-      <div id="export-actions-slot" class="flex flex-wrap items-center gap-2"><!-- EXPORT_ACTIONS_SLOT --></div>
+      <div id="export-actions-slot" class="flex flex-wrap items-center gap-2"><!-- EXPORT_ACTIONS_SLOT -->
+        <a th:href="@{/api/v1/exams/{id}/results/export(id=${exam.id}, format='csv')}"
+           class="ef-btn-outline">Export CSV</a>
+        <a th:href="@{/api/v1/exams/{id}/results/export(id=${exam.id}, format='pdf')}"
+           class="ef-btn-outline">Export PDF</a>
+      </div>
       <button type="button"
               id="open-regrade-modal-btn"
               onclick="efOpenRegradeModal()"
