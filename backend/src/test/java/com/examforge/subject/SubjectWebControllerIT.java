@@ -43,8 +43,7 @@ class SubjectWebControllerIT extends AbstractIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string(containsString("Subjects &amp; topics")));
 
-        mvc.perform(get("/teacher/subjects").cookie(studentCookie))
-                .andExpect(status().isForbidden());
+        mvc.perform(get("/teacher/subjects").cookie(studentCookie)).andExpect(status().isForbidden());
 
         mvc.perform(get("/teacher/subjects")
                         .cookie(studentCookie)
@@ -73,4 +72,3 @@ class SubjectWebControllerIT extends AbstractIntegrationTest {
         return userRepository.save(user);
     }
 }
-

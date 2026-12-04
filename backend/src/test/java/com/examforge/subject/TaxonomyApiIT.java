@@ -54,10 +54,7 @@ class TaxonomyApiIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.version").value(0))
                 .andReturn();
 
-        Long subjectId = subjectRepository
-                .findByCodeIgnoreCaseAndDeletedAtIsNull(code)
-                .orElseThrow()
-                .getId();
+        Long subjectId = subjectRepository.findByCodeIgnoreCaseAndDeletedAtIsNull(code).orElseThrow().getId();
         assertThat(created.getResponse().getHeader(HttpHeaders.LOCATION)).endsWith("/api/v1/subjects/" + subjectId);
 
         // Case-insensitive duplicate code -> 409 DUPLICATE_RESOURCE
@@ -170,11 +167,10 @@ class TaxonomyApiIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.name").value(rawTag.toLowerCase()));
 
         assertThat(tagRepository.findByNameIgnoreCase(rawTag)).isPresent();
-        mvc.perform(get("/api/v1/tags")
-                        .param("q", rawTag.substring(0, 6))
-                        .header(HttpHeaders.AUTHORIZATION, bearer))
+        mvc.perform(get("/api/v1/tags").param("q", rawTag.substring(0, 6)).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.name == '" + rawTag.toLowerCase() + "')]").exists());
+                .andExpect(jsonPath("$[?(@.name == '" + rawTag.toLowerCase() + "')]")
+                        .exists());
     }
 
     private User saveUser(Role role) {
@@ -184,4 +180,3 @@ class TaxonomyApiIT extends AbstractIntegrationTest {
         return userRepository.save(user);
     }
 }
-

@@ -36,4 +36,3 @@ public final class TaxonomyDtos {
 
     public record TagResponse(Long id, String name) {}
 }
-

@@ -50,8 +50,7 @@ public class TaxonomyController {
     public ResponseEntity<SubjectResponse> createSubject(
             @Valid @RequestBody SubjectRequest request, @CurrentUser AuthenticatedUser user) {
         SubjectResponse created = taxonomyService.createSubject(request, user.id());
-        return ResponseEntity.created(URI.create("/api/v1/subjects/" + created.id()))
-                .body(created);
+        return ResponseEntity.created(URI.create("/api/v1/subjects/" + created.id())).body(created);
     }
 
     @PutMapping("/subjects/{id}")
@@ -76,17 +75,14 @@ public class TaxonomyController {
 
     @PostMapping("/subjects/{id}/topics")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
-    public ResponseEntity<TopicResponse> createTopic(
-            @PathVariable Long id, @Valid @RequestBody TopicRequest request) {
+    public ResponseEntity<TopicResponse> createTopic(@PathVariable Long id, @Valid @RequestBody TopicRequest request) {
         TopicResponse created = taxonomyService.createTopic(id, request);
-        return ResponseEntity.created(URI.create("/api/v1/topics/" + created.id()))
-                .body(created);
+        return ResponseEntity.created(URI.create("/api/v1/topics/" + created.id())).body(created);
     }
 
     @PutMapping("/topics/{id}")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
-    public ResponseEntity<TopicResponse> updateTopic(
-            @PathVariable Long id, @Valid @RequestBody TopicRequest request) {
+    public ResponseEntity<TopicResponse> updateTopic(@PathVariable Long id, @Valid @RequestBody TopicRequest request) {
         return ResponseEntity.ok(taxonomyService.updateTopic(id, request));
     }
 
@@ -109,4 +105,3 @@ public class TaxonomyController {
         return ResponseEntity.ok(taxonomyService.upsertTag(request));
     }
 }
-
