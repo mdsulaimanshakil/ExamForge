@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Exam Result', 'student-results', ~{::section})}">
+<section class="space-y-6">
+  <!-- State 1: Results Pending Publication -->
+  <th:block th:if="${pendingPublication}">
+    <div th:replace="~{fragments/components :: pageHeader('Result pending publication', ${pending.examTitle}, ~{::pendingActions})}"></div>
+    <div th:remove="all">
+      <div th:fragment="pendingActions" class="flex flex-wrap items-center gap-2">
+        <a th:href="@{/student/results}" class="ef-btn-outline">Back to results</a>
+      </div>
+    </div>
+
+    <div class="ef-card p-8 max-w-2xl space-y-5">
+      <div class="flex items-center gap-3">
+        <span class="ef-badge ef-badge-draft">Awaiting Results</span>
+        <h2 class="text-lg font-semibold text-foreground">Results Pending Publication</h2>
+      </div>
+      <p class="text-sm text-muted-foreground">
+        Your exam attempt has been submitted successfully. Scores, rankings, and detailed feedback will appear here once grading is finalized and your instructor publishes results.
+      </p>
+      <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3 border-t border-border pt-4 text-sm">
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Exam</dt>
+          <dd class="mt-1 font-medium text-foreground" th:text="${pending.examTitle}">Exam Title</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Attempt</dt>
+          <dd class="mt-1 font-mono tabular-nums text-foreground" th:text="'#' + ${pending.attemptNumber}">#1</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Submitted</dt>
+          <dd class="mt-1 font-mono text-xs text-foreground"
+              th:text="${pending.submittedAtText}">2026-12-01 09:00:00 UTC</dd>
+        </div>
+      </dl>
+    </div>
+  </th:block>
+
+  <!-- State 2: Published Finalized Result -->
+  <th:block th:unless="${pendingPublication}">
+    <div th:replace="~{fragments/components :: pageHeader(${detail.examTitle}, 'Attempt #' + ${detail.attemptNumber}, ~{::detailActions})}"></div>
+    <div th:remove="all">
+      <div th:fragment="detailActions" class="flex flex-wrap items-center gap-2">
+        <a th:href="@{/student/results}" class="ef-btn-outline">Back to results</a>
+      </div>
+    </div>
+
+    <!-- Hero Score Card with SVG Ring -->
+    <div class="ef-card p-6 grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-center">
+      <div class="flex items-center gap-5">
+        <div class="relative h-32 w-32 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 120 120" class="h-32 w-32" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" fill="none" stroke-width="10" class="stroke-muted"></circle>
+            <circle cx="60" cy="60" r="52"
+                    fill="none"
+                    stroke-width="10"
+                    stroke-linecap="round"
+                    transform="rotate(-90 60 60)"
+                    th:attr="stroke-dasharray=${ringCircumference}, stroke-dashoffset=${ringOffset}"
+                    th:class="${detail.passed != null and detail.passed} ? 'stroke-success' : (${detail.passed != null and !detail.passed} ? 'stroke-destructive' : 'stroke-primary')"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="font-mono text-xl font-bold tabular-nums text-foreground"
+                  th:text="${detail.percentage != null ? detail.percentage + '%' : '—'}">85.00%</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span th:if="${detail.passed != null and detail.passed}" class="ef-badge ef-badge-published">Passed</span>
+            <span th:if="${detail.passed != null and !detail.passed}" class="ef-badge ef-badge-cancelled">Failed</span>
+            <span class="ef-badge ef-badge-draft font-mono text-[11px]" th:text="${detail.resultVisibility}">FULL_BREAKDOWN</span>
+          </div>
+          <p class="font-mono text-2xl font-bold tabular-nums text-foreground"
+             th:text="${detail.score} + ' / ' + ${detail.totalMarks}">85.00 / 100.00</p>
+          <p class="text-xs text-muted-foreground">Final score</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 lg:col-span-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-border bg-background/60 p-4">
+          <p class="text-xs font-medium text-muted-foreground">Class rank</p>
+          <p class="mt-1 font-mono text-lg font-bold tabular-nums text-foreground"
+             th:text="'#' + ${detail.rank} + ' of ' + ${detail.rankOutOf}">#1 of 10</p>
+          <p class="text-xs font-mono text-muted-foreground"
+             th:text="'Percentile: ' + ${detail.percentile} + '%'">Percentile: 90.00%</p>
+        </div>
+
+        <div class="rounded-lg border border-border bg-background/60 p-4">
+          <p class="text-xs font-medium text-muted-foreground">Time taken</p>
+          <p class="mt-1 font-mono text-lg font-bold tabular-nums text-foreground"
+             th:text="${formattedTimeTaken}">24m 10s</p>
+          <p class="text-xs text-muted-foreground" th:text="'Attempt #' + ${detail.attemptNumber}">Attempt #1</p>
+        </div>
+
+        <div class="rounded-lg border border-border bg-background/60 p-4 col-span-2 sm:col-span-1">
+          <p class="text-xs font-medium text-muted-foreground">Submitted</p>
+          <p class="mt-1 font-mono text-xs font-semibold text-foreground"
+             th:text="${submittedAtText}">2026-12-01 09:00 UTC</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teacher Overall Comment -->
+    <div th:if="${!#strings.isEmpty(renderedTeacherComment)}" class="ef-card p-5 space-y-2 border-l-4 border-l-primary">
+      <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Instructor feedback</p>
+      <div class="prose prose-sm max-w-none text-foreground" th:utext="${renderedTeacherComment}">Great work!</div>
+    </div>
+
+    <!-- Score Breakdown by Type & Difficulty -->
+    <div th:if="${detail.breakdown != null}" class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div class="ef-card p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-foreground">Breakdown by question type</h2>
+        <div th:if="${#lists.isEmpty(detail.breakdown.byType)}" class="text-xs text-muted-foreground">No type breakdown available.</div>
+        <div th:each="entry : ${detail.breakdown.byType}" class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-foreground" th:text="${entry.type}">MCQ</span>
+            <span class="font-mono tabular-nums text-muted-foreground"
+                  th:text="${entry.earned} + ' / ' + ${entry.max}">10.00 / 10.00</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div class="h-full rounded-full bg-primary"
+                 th:style="'width: ' + ${typeWidths[entry.type.name()]} + ';'"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ef-card p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-foreground">Breakdown by difficulty</h2>
+        <div th:if="${#lists.isEmpty(detail.breakdown.byDifficulty)}" class="text-xs text-muted-foreground">No difficulty breakdown available.</div>
+        <div th:each="entry : ${detail.breakdown.byDifficulty}" class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-foreground" th:text="${entry.difficulty}">MEDIUM</span>
+            <span class="font-mono tabular-nums text-muted-foreground"
+                  th:text="${entry.earned} + ' / ' + ${entry.max}">10.00 / 10.00</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div class="h-full rounded-full bg-secondary"
+                 th:style="'width: ' + ${diffWidths[entry.difficulty.name()]} + ';'"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCORE_ONLY Visibility Notice (per-question answers/explanations never rendered) -->
+    <div th:if="${scoreOnly}" class="ef-card p-5 bg-muted/40 border border-border">
+      <p class="text-sm font-medium text-foreground">Score-only result policy</p>
+      <p class="mt-1 text-xs text-muted-foreground">
+        Your instructor has configured this exam to display overall scores and section breakdowns only. Individual question answers and explanations are hidden.
+      </p>
+    </div>
+
+    <!-- FULL_BREAKDOWN Question-by-Question Review -->
+    <div th:if="${!scoreOnly}" class="space-y-4">
+      <h2 class="text-base font-semibold text-foreground">Question-by-question review</h2>
+
+      <div th:each="q : ${detail.questions}" class="ef-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-bold text-foreground" th:text="'Q' + ${q.position}">Q1</span>
+            <span class="ef-badge ef-badge-draft text-[11px]" th:text="${q.type}">MCQ</span>
+            <span class="ef-badge ef-badge-draft text-[11px]" th:text="${q.difficulty}">MEDIUM</span>
+            <span th:if="${q.outcome != null and q.outcome.name() == 'CORRECT'}" class="ef-badge ef-badge-published">CORRECT</span>
+            <span th:if="${q.outcome != null and q.outcome.name() == 'PARTIAL'}" class="ef-badge ef-badge-draft">PARTIAL</span>
+            <span th:if="${q.outcome != null and q.outcome.name() == 'INCORRECT'}" class="ef-badge ef-badge-cancelled">INCORRECT</span>
+            <span th:if="${q.outcome != null and q.outcome.name() == 'UNANSWERED'}" class="ef-badge ef-badge-draft">UNANSWERED</span>
+            <span th:if="${q.outcome == null or q.outcome.name() == 'PENDING'}" class="ef-badge ef-badge-draft">PENDING</span>
+          </div>
+          <span class="font-mono text-sm font-semibold tabular-nums text-foreground"
+                th:text="${q.awardedMarks} + ' / ' + ${q.maxMarks} + ' pts'">5.00 / 5.00 pts</span>
+        </div>
+
+        <div class="prose prose-sm max-w-none text-foreground" th:utext="${renderedStems[q.position]}">
+          Question stem markdown
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-lg border border-border bg-background/60 p-3.5 space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your answer</p>
+            <p class="text-sm font-medium text-foreground whitespace-pre-line"
+               th:text="${formattedAnswers[q.position]}">Selected answer</p>
+          </div>
+
+          <div th:if="${!#strings.isEmpty(formattedCorrectAnswers[q.position])}"
+               class="rounded-lg border border-success/30 bg-success/5 p-3.5 space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-success">Correct answer</p>
+            <p class="text-sm font-medium text-foreground whitespace-pre-line"
+               th:text="${formattedCorrectAnswers[q.position]}">Correct answer</p>
+          </div>
+        </div>
+
+        <div th:if="${!#strings.isEmpty(renderedExplanations[q.position])}"
+             class="rounded-lg border border-border bg-muted/30 p-3.5 space-y-1">
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Explanation</p>
+          <div class="prose prose-sm max-w-none text-foreground" th:utext="${renderedExplanations[q.position]}">
+            Explanation text
+          </div>
+        </div>
+
+        <div th:if="${q.feedback != null and !#strings.isEmpty(q.feedback)}"
+             class="rounded-lg border border-primary/30 bg-primary/5 p-3.5 space-y-1">
+          <p class="text-xs font-semibold uppercase tracking-wider text-primary">Instructor question feedback</p>
+          <p class="text-sm text-foreground whitespace-pre-line" th:text="${q.feedback}">Feedback</p>
+        </div>
+      </div>
+    </div>
+  </th:block>
+</section>
+</html>
