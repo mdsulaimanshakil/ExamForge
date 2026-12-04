@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Page Header -->
+<div th:fragment="pageHeader(title, subtitle, actionFragment)" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight text-foreground" th:text="${title}">Page Title</h1>
+    <p th:if="${subtitle != null}" class="text-sm text-muted-foreground" th:text="${subtitle}">Subtitle</p>
+  </div>
+  <div th:if="${actionFragment != null}" class="flex items-center gap-2" th:insert="${actionFragment}"></div>
+</div>
+
+<!-- Stat Card -->
+<div th:fragment="statCard(label, value, subtext)" class="ef-card p-5 md:p-6">
+  <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground" th:text="${label}">Metric</p>
+  <p class="mt-2 font-mono text-3xl font-bold tabular-nums text-foreground" th:text="${value}">0</p>
+  <p th:if="${subtext != null}" class="mt-1 text-xs text-muted-foreground" th:text="${subtext}">Details</p>
+</div>
+
+<!-- Status Badge -->
+<span th:fragment="statusBadge(status)"
+      th:with="s=${status != null ? status.toString() : 'DRAFT'}"
+      th:class="'ef-badge ' + (${s == 'LIVE'} ? 'ef-badge-live' :
+        (${s == 'PUBLISHED' or s == 'UPCOMING'} ? 'ef-badge-published' :
+        (${s == 'ENDED'} ? 'ef-badge-ended' :
+        (${s == 'CANCELLED'} ? 'ef-badge-cancelled' :
+        (${s == 'ARCHIVED'} ? 'ef-badge-archived' :
+        (${s == 'PENDING_REVIEW'} ? 'ef-badge-pending-review' :
+        (${s == 'FINALIZED'} ? 'ef-badge-finalized' : 'ef-badge-draft')))))))">
+  <span th:if="${s == 'LIVE'}" class="h-1.5 w-1.5 rounded-full bg-info animate-pulse" aria-hidden="true"></span>
+  <span th:text="${#strings.replace(s, '_', ' ')}">DRAFT</span>
+</span>
+
+<!-- Empty State -->
+<div th:fragment="emptyState(title, message, ctaUrl, ctaLabel)" class="ef-card flex flex-col items-center justify-center px-6 py-12 text-center">
+  <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  </div>
+  <h3 class="mt-4 text-base font-semibold text-foreground" th:text="${title}">Nothing here yet</h3>
+  <p class="mt-1 max-w-sm text-sm text-muted-foreground" th:text="${message}">Get started by creating your first item.</p>
+  <a th:if="${ctaUrl != null and ctaLabel != null}" th:href="@{${ctaUrl}}" class="ef-btn-primary mt-5" th:text="${ctaLabel}">Create</a>
+</div>
+
+<!-- Pagination -->
+<nav th:fragment="pagination(page, baseUrl)"
+     th:if="${page != null and page.totalPages > 1}"
+     class="flex items-center justify-between border-t border-border pt-4 text-sm"
+     aria-label="Pagination">
+  <p class="text-muted-foreground">
+    Page <span class="font-mono font-medium text-foreground" th:text="${page.number + 1}">1</span>
+    of <span class="font-mono font-medium text-foreground" th:text="${page.totalPages}">1</span>
+  </p>
+  <div class="flex items-center gap-2">
+    <a th:if="${page.hasPrevious()}"
+       th:href="@{${baseUrl}(page=${page.number - 1})}"
+       class="ef-btn-outline">Previous</a>
+    <span th:unless="${page.hasPrevious()}" class="ef-btn-outline opacity-50 pointer-events-none">Previous</span>
+
+    <a th:if="${page.hasNext()}"
+       th:href="@{${baseUrl}(page=${page.number + 1})}"
+       class="ef-btn-outline">Next</a>
+    <span th:unless="${page.hasNext()}" class="ef-btn-outline opacity-50 pointer-events-none">Next</span>
+  </div>
+</nav>
+
+</body>
+</html>
+

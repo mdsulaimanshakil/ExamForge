@@ -1,9 +1,9 @@
 # ExamForge
 
 > Online examination platform — server-enforced timing, idempotent submissions, automatic grading.
-> Spring Boot · PostgreSQL · React · TypeScript · Tailwind · Docker
+> Spring Boot · Thymeleaf · PostgreSQL · Tailwind · HTMX · Docker
 
-[![CI](https://github.com/examforge-team/examforge/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/examforge-team/examforge/actions/workflows/ci.yml)
+[![CI](https://github.com/mdsulaimanshakil/ExamForge/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/mdsulaimanshakil/ExamForge/actions/workflows/ci.yml)
 
 ## Features
 
@@ -19,8 +19,7 @@
 ## Repository layout
 
 ```
-backend/    Spring Boot application (Java 21, Maven)
-frontend/   React + Vite SPA
+backend/    Spring Boot 4.1.3 application (Java 21, Maven) — REST API + Thymeleaf server-side UI
 deploy/     Production Docker Compose, reverse proxy, scripts
 .github/    CI/CD workflows, templates, CODEOWNERS
 ```
@@ -29,12 +28,13 @@ deploy/     Production Docker Compose, reverse proxy, scripts
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
-cd backend  && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,demo
-cd frontend && npm ci && npm run dev
+cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,demo
 ```
 
-- App: http://localhost:5173 · API docs: http://localhost:8080/swagger-ui.html
-- Demo accounts (demo profile): see `backend/src/main/resources/db/seed/README.md`
+- App: http://localhost:8080 · API docs: http://localhost:8080/api/swagger-ui.html
+- Pre-push check: `cd backend && ./mvnw spotless:apply && ./mvnw verify`
+- Required CI checks: `pr-title`, `backend`, `docker-build` (plus `e2e` on `main`)
+- Demo accounts (demo profile): see `backend/src/main/resources/db/seed/SEED-FILES.txt`
 
 ## Contributing
 
