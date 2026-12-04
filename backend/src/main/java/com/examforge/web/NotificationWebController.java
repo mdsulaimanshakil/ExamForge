@@ -149,7 +149,8 @@ public class NotificationWebController {
         long unreadCount = notificationService.unreadCount(userId).count();
         String badgeText = unreadCount > 99 ? "99+" : String.valueOf(unreadCount);
         PageRequest topFive = PageRequest.of(0, 5);
-        List<NotificationResponse> raw = notificationService.listForUser(userId, false, topFive).content();
+        List<NotificationResponse> raw =
+                notificationService.listForUser(userId, false, topFive).content();
         Instant now = clock.instant();
         List<NotificationItem> bellItems = raw.stream().map(n -> toItem(n, now)).toList();
 
