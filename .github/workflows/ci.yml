@@ -164,6 +164,28 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
+      - name: Validate Compose configurations (CICD-11)
+        run: |
+          docker compose --env-file .env.example -f docker-compose.yml config -q
+          docker compose --env-file deploy/.env.example -f deploy/docker-compose.prod.yml config -q
+          docker compose -f deploy/docker-compose.e2e.yml config -q
+
+      - name: Run live E2E Compose smoke test (CICD-12)
+        run: |
+          export JWT_SECRET="$(openssl rand -base64 48)"
+          export DB_PASSWORD="$(openssl rand -hex 16)"
+          export ADMIN_PASSWORD="Smoke-$(openssl rand -hex 8)"
+          docker compose -f deploy/docker-compose.e2e.yml up -d --build --wait --wait-timeout 240
+          bash deploy/scripts/smoke.sh http://127.0.0.1:8080
+
+      - name: E2E Compose logs on failure
+        if: failure() && hashFiles('deploy/docker-compose.e2e.yml') != ''
+        run: docker compose -f deploy/docker-compose.e2e.yml logs --no-color --tail=200
+
+      - name: Tear down E2E Compose stack
+        if: always() && hashFiles('deploy/docker-compose.e2e.yml') != ''
+        run: docker compose -f deploy/docker-compose.e2e.yml down -v
+
   # ---------------------------------------------------------------------------
   # 4. End-to-end tests (pure Java, JUnit @Tag("e2e")) — only on PRs into main
   # ---------------------------------------------------------------------------
@@ -222,3 +244,28 @@ jobs:
       - name: Stack logs on failure
         if: failure() && hashFiles('deploy/docker-compose.e2e.yml') != ''
         run: docker compose -f deploy/docker-compose.e2e.yml logs --no-color --tail=300
+
+  # ---------------------------------------------------------------------------
+  # 5. Automatic Render deployment on push/merge to main (when enabled)
+  # ---------------------------------------------------------------------------
+  deploy-render:
+    name: deploy-render
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RENDER_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    needs: [backend, docker-build]
+    timeout-minutes: 10
+    steps:
+      - name: Trigger Render Deploy Hook
+        run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+
+      - name: Verify live Render readiness
+        if: vars.RENDER_APP_URL != ''
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "${{ vars.RENDER_APP_URL }}/api/actuator/health/readiness" | grep -q '"UP"'; then
+              echo "Render deployment healthy"; exit 0
+            fi
+            sleep 10
+          done
+          echo "ERROR: Render readiness check timed out" >&2
+          exit 1
