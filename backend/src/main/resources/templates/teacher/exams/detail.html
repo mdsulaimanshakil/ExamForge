@@ -45,8 +45,8 @@
         <button type="submit" class="ef-btn-outline">Duplicate</button>
       </form>
 
-      <a th:unless="${adminMode}" th:href="@{/teacher/exams/{id}(id=${exam.id},announce=1)}"
-         id="m07-announcement-slot" class="ef-btn-outline" title="Announcement (M07)">Send announcement</a>
+      <button th:unless="${adminMode}" type="button" id="m07-announcement-slot" class="ef-btn-outline"
+              onclick="document.getElementById('announce-exam-modal').classList.remove('hidden')">Send announcement</button>
 
       <form th:if="${!adminMode and exam.status.name() != 'PUBLISHED'}" id="delete-exam-form"
             th:action="@{/teacher/exams/{id}/delete(id=${exam.id})}" method="post">
@@ -146,6 +146,25 @@
       </div>
     </form>
   </div>
+
+  <!-- Announcement Modal (M07) -->
+  <div id="announce-exam-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true" th:unless="${adminMode}">
+    <form th:action="@{/teacher/exams/{id}/announcements(id=${exam.id})}" method="post" class="ef-card w-full max-w-md p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Send exam announcement</h2>
+      <p class="text-xs text-muted-foreground">Delivers an in-app notification to all active students.</p>
+      <div>
+        <label for="announce-title" class="ef-label">Title</label>
+        <input id="announce-title" name="title" type="text" required maxlength="200" class="ef-input" placeholder="e.g. Room change or timing update" />
+      </div>
+      <div>
+        <label for="announce-message" class="ef-label">Message</label>
+        <textarea id="announce-message" name="message" rows="3" required maxlength="2000" class="ef-input" placeholder="Write announcement details..."></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="ef-btn-secondary" onclick="document.getElementById('announce-exam-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="ef-btn-primary">Send announcement</button>
+      </div>
+    </form>
+  </div>
 </section>
 </html>
-

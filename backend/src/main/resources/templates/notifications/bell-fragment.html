@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Initial topbar slot: triggers one load fetch and replaces itself with bellWidget -->
+<div th:fragment="bellSlot" id="ef-bell-widget" class="relative"
+     hx-get="/notifications/bell" hx-trigger="load" hx-swap="outerHTML">
+  <a th:href="@{/notifications}"
+     class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+     aria-label="Notifications">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  </a>
+</div>
+
+<!-- Polled bell widget + accessible popover -->
+<div th:fragment="bellWidget" id="ef-bell-widget" class="relative"
+     hx-get="/notifications/bell" hx-trigger="every 30s" hx-swap="outerHTML">
+  <button type="button"
+          class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+          aria-haspopup="true" aria-expanded="false" aria-label="Notifications"
+          onclick="var p=this.nextElementSibling,h=p.classList.toggle('hidden');this.setAttribute('aria-expanded',String(!h));">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+    <span th:if="${unreadCount > 0}" th:text="${badgeText}"
+          class="absolute -right-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">1</span>
+  </button>
+
+  <div id="ef-bell-popover" role="region" aria-label="Recent notifications"
+       class="hidden absolute right-0 z-50 mt-2 w-80 rounded-xl border border-border bg-card shadow-lg">
+    <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+      <span class="text-xs font-semibold text-foreground">Notifications</span>
+      <form th:if="${unreadCount > 0}" th:action="@{/notifications/read-all}" method="post"
+            th:attr="hx-post=@{/notifications/read-all}" hx-target="#ef-bell-widget" hx-swap="outerHTML">
+        <button type="submit" class="text-xs font-medium text-primary hover:underline">Mark all read</button>
+      </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(bellItems)}" class="px-4 py-6 text-center text-xs text-muted-foreground">
+      You're all caught up.
+    </div>
+
+    <ul th:unless="${#lists.isEmpty(bellItems)}" class="divide-y divide-border max-h-80 overflow-y-auto">
+      <li th:each="item : ${bellItems}" class="px-4 py-3 hover:bg-muted/50">
+        <div class="flex items-start gap-2.5">
+          <span th:if="${!item.read}" class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread"></span>
+          <span th:if="${item.read}" class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-transparent"></span>
+          <div class="min-w-0 flex-1 space-y-1">
+            <p class="truncate text-xs font-medium text-foreground" th:text="${item.title}">Notification title</p>
+            <p class="line-clamp-2 text-xs text-muted-foreground" th:text="${item.message}">Message body</p>
+            <div class="flex items-center justify-between pt-0.5">
+              <span class="text-[11px] text-muted-foreground" th:text="${item.relativeTime}">2m ago</span>
+              <form th:action="@{/notifications/{id}/read(id=${item.id})}" method="post">
+                <input type="hidden" name="redirect" value="true" />
+                <input type="hidden" name="target" th:value="${item.link != null ? item.link : '/notifications'}" />
+                <button type="submit" class="text-[11px] font-medium text-primary hover:underline"
+                        th:text="${item.link != null ? 'Open' : 'Mark read'}">Open</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <div class="border-t border-border px-4 py-2 text-center">
+      <a th:href="@{/notifications}" class="text-xs font-medium text-primary hover:underline">View all notifications</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

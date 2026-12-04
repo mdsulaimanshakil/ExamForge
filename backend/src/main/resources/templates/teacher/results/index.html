@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Results &amp; Publication', 'teacher-exams', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('Results &amp; publication', ${exam.title}, ~{::resActions})}"></div>
+  <div th:remove="all">
+    <div th:fragment="resActions" class="flex flex-wrap items-center gap-2">
+      <a th:href="@{/teacher/exams/{id}(id=${exam.id})}" class="ef-btn-outline">Back to exam</a>
+      <a th:href="@{/teacher/exams/{id}/submissions(id=${exam.id})}" class="ef-btn-outline">Submissions</a>
+      <div id="export-actions-slot" class="flex flex-wrap items-center gap-2"><!-- EXPORT_ACTIONS_SLOT --></div>
+      <button type="button"
+              id="open-regrade-modal-btn"
+              onclick="efOpenRegradeModal()"
+              th:if="${exam.status.name() == 'PUBLISHED'}"
+              class="ef-btn-secondary">
+        Correct Answer Key &amp; Regrade
+      </button>
+    </div>
+  </div>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <!-- Publication Readiness Checklist -->
+  <div class="ef-card p-6 space-y-5">
+    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base font-semibold text-foreground">Publication readiness</h2>
+          <span th:if="${summary.published}" class="ef-badge ef-badge-published">Published</span>
+          <span th:unless="${summary.published}" class="ef-badge ef-badge-draft">Unpublished</span>
+        </div>
+        <p th:if="${summary.published}" class="text-sm text-muted-foreground">
+          Results were published on
+          <span class="font-mono text-foreground"
+                th:text="${publishedAtText}">2026-12-01 10:00 UTC</span>.
+          Visibility policy: <strong class="text-foreground" th:text="${exam.resultVisibility}">FULL_BREAKDOWN</strong>.
+        </p>
+        <p th:unless="${summary.published}" class="text-sm text-muted-foreground">
+          All checks below must pass before publishing scores to students.
+          Visibility policy: <strong class="text-foreground" th:text="${exam.resultVisibility}">FULL_BREAKDOWN</strong>.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <form th:if="${!summary.published}"
+              id="publish-results-form"
+              th:action="@{/teacher/exams/{id}/results/publish(id=${exam.id})}"
+              method="post">
+          <button type="button"
+                  id="publish-results-btn"
+                  th:disabled="${!canPublish}"
+                  th:class="${canPublish} ? 'ef-btn-primary' : 'ef-btn-outline opacity-50 cursor-not-allowed'"
+                  onclick="efConfirmPublish()">
+            Publish Results
+          </button>
+        </form>
+        <span th:if="${summary.published}" class="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs font-medium text-success">
+          Visible to students
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <!-- Check 1: Exam window -->
+      <div class="rounded-lg border border-border bg-background/60 p-4 flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Exam window</p>
+          <p class="text-sm font-semibold text-foreground"
+             th:text="${summary.windowEnded} ? 'Window ended' : 'Window still open'">Window ended</p>
+          <p class="font-mono text-xs text-muted-foreground"
+             th:text="${windowEndText}">2026-12-01 09:00 UTC</p>
+        </div>
+        <span th:if="${summary.windowEnded}" class="ef-badge ef-badge-published">Ready</span>
+        <span th:unless="${summary.windowEnded}" class="ef-badge ef-badge-draft">Waiting</span>
+      </div>
+
+      <!-- Check 2: Pending manual reviews -->
+      <div class="rounded-lg border border-border bg-background/60 p-4 flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Manual grading</p>
+          <p class="text-sm font-semibold font-mono tabular-nums text-foreground"
+             th:text="${summary.pendingReview} + ' pending review'">0 pending review</p>
+          <a th:if="${summary.pendingReview > 0}"
+             th:href="@{/teacher/exams/{id}/submissions(id=${exam.id}, gradingStatus='PENDING_REVIEW')}"
+             class="inline-block text-xs font-medium text-primary hover:underline">
+            Review pending submissions &rarr;
+          </a>
+          <p th:if="${summary.pendingReview == 0}" class="text-xs text-muted-foreground">
+            All submitted attempts reviewed
+          </p>
+        </div>
+        <span th:if="${summary.pendingReview == 0}" class="ef-badge ef-badge-published">Ready</span>
+        <span th:unless="${summary.pendingReview == 0}" class="ef-badge ef-badge-cancelled">Blocked</span>
+      </div>
+
+      <!-- Check 3: Finalized vs In progress -->
+      <div class="rounded-lg border border-border bg-background/60 p-4 flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Finalized attempts</p>
+          <p class="text-sm font-semibold font-mono tabular-nums text-foreground"
+             th:text="${summary.finalized} + ' finalized'">0 finalized</p>
+          <p th:if="${inProgressCount > 0}" class="text-xs text-amber-600 dark:text-amber-400"
+             th:text="${inProgressCount} + ' attempt(s) still in progress'">0 in progress</p>
+          <p th:unless="${inProgressCount > 0}" class="text-xs text-muted-foreground">
+            No active in-progress attempts
+          </p>
+        </div>
+        <span class="ef-badge ef-badge-published" th:text="${summary.finalized}">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Stats Strip -->
+  <div th:if="${analytics != null}" class="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div class="ef-card p-4">
+      <p class="text-xs font-medium text-muted-foreground">Average score</p>
+      <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground"
+         th:text="${analytics.average} + ' / ' + ${exam.totalMarks}">0.00 / 100.00</p>
+    </div>
+    <div class="ef-card p-4">
+      <p class="text-xs font-medium text-muted-foreground">Median score</p>
+      <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground"
+         th:text="${analytics.median}">0.00</p>
+    </div>
+    <div class="ef-card p-4">
+      <p class="text-xs font-medium text-muted-foreground">Pass rate</p>
+      <p class="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground"
+         th:text="${analytics.passRate} + '%'">0.00%</p>
+    </div>
+    <div class="ef-card p-4">
+      <p class="text-xs font-medium text-muted-foreground">Range (Low – High)</p>
+      <p class="mt-1 font-mono text-xl font-bold tabular-nums text-foreground"
+         th:text="${analytics.lowest} + ' – ' + ${analytics.highest}">0.00 – 0.00</p>
+    </div>
+  </div>
+
+  <!-- Ranked Leaderboard -->
+  <div class="space-y-3">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-semibold text-foreground">Ranked student leaderboard</h2>
+        <p class="text-xs text-muted-foreground">Best finalized attempt per student ranked with dense ranking.</p>
+      </div>
+      <span class="font-mono text-xs text-muted-foreground"
+            th:text="${#lists.size(leaderboard)} + ' ranked student(s)'">0 ranked student(s)</span>
+    </div>
+
+    <div th:if="${#lists.isEmpty(leaderboard)}"
+         th:replace="~{fragments/components :: emptyState('No finalized attempts yet', 'Finalized student results will appear here once attempts are graded.', '/teacher/exams/' + ${exam.id} + '/submissions', 'View submissions')}">
+    </div>
+
+    <div th:unless="${#lists.isEmpty(leaderboard)}" class="ef-table-wrap">
+      <table class="ef-table" id="leaderboard-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Student</th>
+            <th>Attempt</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Outcome</th>
+            <th>Submitted</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="row : ${leaderboard}">
+            <td class="font-mono font-semibold tabular-nums" th:text="'#' + ${row.rank}">#1</td>
+            <td>
+              <p class="font-medium text-foreground" th:text="${row.studentName}">Student Name</p>
+              <p th:if="${row.studentCode != null}" class="font-mono text-xs text-muted-foreground" th:text="${row.studentCode}">STU-001</p>
+            </td>
+            <td class="font-mono tabular-nums" th:text="'#' + ${row.attemptNumber}">#1</td>
+            <td class="font-mono tabular-nums" th:text="${row.score} + ' / ' + ${row.totalMarks}">85.00 / 100.00</td>
+            <td class="font-mono tabular-nums" th:text="${row.percentage != null ? row.percentage + '%' : '—'}">85.00%</td>
+            <td>
+              <span th:if="${row.passed != null and row.passed}" class="ef-badge ef-badge-published">Passed</span>
+              <span th:if="${row.passed != null and !row.passed}" class="ef-badge ef-badge-cancelled">Failed</span>
+              <span th:if="${row.passed == null}" class="ef-badge ef-badge-draft">—</span>
+            </td>
+            <td class="font-mono text-xs text-muted-foreground"
+                th:text="${row.submittedAtText}">2026-12-01 09:00 UTC</td>
+            <td class="text-right">
+              <a th:href="@{/teacher/attempts/{attemptId}/grade(attemptId=${row.attemptId})}"
+                 class="ef-btn-outline px-3 py-1.5 text-xs">Inspect</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Audit / Regrade History -->
+  <div class="ef-card p-6 space-y-4">
+    <div>
+      <h2 class="text-base font-semibold text-foreground">Publication &amp; regrade audit history</h2>
+      <p class="text-xs text-muted-foreground">Chronological log of publication events, answer key edits, and batch regrades.</p>
+    </div>
+
+    <div th:if="${#lists.isEmpty(auditLogs)}" class="text-sm text-muted-foreground">
+      No publication or regrade events recorded yet.
+    </div>
+
+    <div th:unless="${#lists.isEmpty(auditLogs)}" class="ef-table-wrap">
+      <table class="ef-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Action</th>
+            <th>Actor</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="log : ${auditLogs}">
+            <td class="font-mono text-xs text-muted-foreground"
+                th:text="${log.createdAtText}">2026-12-01 10:00:00 UTC</td>
+            <td><span class="ef-badge ef-badge-draft font-mono text-[11px]" th:text="${log.action}">RESULTS_PUBLISHED</span></td>
+            <td class="text-xs text-foreground" th:text="${log.actorEmail}">teacher@examforge.local</td>
+            <td class="text-xs text-muted-foreground" th:text="${log.summary}">Details</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Correct Answer Key & Regrade Modal -->
+  <div id="regrade-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="regrade-modal-title">
+    <div class="ef-card w-full max-w-xl p-6 space-y-5 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h3 id="regrade-modal-title" class="text-lg font-semibold text-foreground">Correct Answer Key &amp; Regrade</h3>
+          <p class="text-xs text-muted-foreground">
+            Update an objective question snapshot key and recalculate all finalized attempts.
+          </p>
+        </div>
+        <button type="button" onclick="efCloseRegradeModal()" class="ef-btn-ghost px-2 py-1 text-sm" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form th:action="@{/teacher/exams/{id}/results/regrade(id=${exam.id})}" method="post" class="space-y-4">
+        <div>
+          <label for="regrade-question-select" class="block text-xs font-medium text-foreground mb-1">
+            Objective question (optional if only re-running regrade)
+          </label>
+          <select id="regrade-question-select"
+                  name="examQuestionId"
+                  onchange="efSwitchQuestionPanel(this.value)"
+                  class="ef-input w-full">
+            <option value="">No answer key change — re-run batch regrade only</option>
+            <option th:each="oq : ${objectiveQuestions}"
+                    th:value="${oq.examQuestionId}"
+                    th:text="'Q' + ${oq.position} + ' [' + ${oq.type} + '] ' + ${oq.label}">
+              Q1 [MCQ] Stem preview
+            </option>
+          </select>
+        </div>
+
+        <!-- Per-question dynamic key controls rendered server-side cleanly -->
+        <div th:each="oq : ${objectiveQuestions}"
+             th:id="'oq-panel-' + ${oq.examQuestionId}"
+             class="oq-panel hidden rounded-lg border border-border bg-background/60 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  th:text="'Q' + ${oq.position} + ' • ' + ${oq.type}">Q1 • MCQ</span>
+          </div>
+
+          <!-- MCQ single radio -->
+          <div th:if="${oq.type.name() == 'MCQ'}" class="space-y-2">
+            <p class="text-xs font-medium text-foreground">Select new correct option:</p>
+            <label th:each="opt : ${oq.options}"
+                   class="flex items-center gap-2.5 rounded-md border border-border bg-card px-3 py-2 text-sm cursor-pointer">
+              <input type="radio"
+                     name="correctOptionId"
+                     th:value="${opt.id}"
+                     th:checked="${opt.correct}"
+                     disabled="disabled"
+                     class="h-4 w-4 text-primary" />
+              <span class="text-foreground" th:text="${opt.label}">Option A</span>
+            </label>
+          </div>
+
+          <!-- MULTI_SELECT checkboxes -->
+          <div th:if="${oq.type.name() == 'MULTI_SELECT'}" class="space-y-2">
+            <p class="text-xs font-medium text-foreground">Select all correct options:</p>
+            <label th:each="opt : ${oq.options}"
+                   class="flex items-center gap-2.5 rounded-md border border-border bg-card px-3 py-2 text-sm cursor-pointer">
+              <input type="checkbox"
+                     name="correctOptionIds"
+                     th:value="${opt.id}"
+                     th:checked="${opt.correct}"
+                     disabled="disabled"
+                     class="h-4 w-4 rounded text-primary" />
+              <span class="text-foreground" th:text="${opt.label}">Option A</span>
+            </label>
+          </div>
+
+          <!-- NUMERIC target + tolerance -->
+          <div th:if="${oq.type.name() == 'NUMERIC'}" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1">Correct numeric answer</label>
+              <input type="number"
+                     step="any"
+                     name="numericAnswer"
+                     th:value="${oq.numericAnswer}"
+                     disabled="disabled"
+                     class="ef-input w-full font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1">Tolerance (&plusmn;)</label>
+              <input type="number"
+                     step="any"
+                     min="0"
+                     name="numericTolerance"
+                     th:value="${oq.numericTolerance}"
+                     disabled="disabled"
+                     class="ef-input w-full font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-foreground mb-1">Updated explanation (optional)</label>
+            <textarea name="explanation"
+                      rows="2"
+                      disabled="disabled"
+                      placeholder="Leave blank to keep existing explanation"
+                      class="ef-input w-full text-sm"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label for="regrade-reason" class="block text-xs font-medium text-foreground mb-1">
+            Audit reason <span class="text-destructive">*</span>
+          </label>
+          <textarea id="regrade-reason"
+                    name="reason"
+                    rows="2"
+                    required="required"
+                    placeholder="Explain why the answer key or grades are being corrected..."
+                    class="ef-input w-full text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="efCloseRegradeModal()" class="ef-btn-outline">Cancel</button>
+          <button type="submit" id="submit-regrade-btn" class="ef-btn-primary">Apply Key &amp; Regrade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function efConfirmPublish() {
+      var form = document.getElementById('publish-results-form');
+      if (!form) {
+        return;
+      }
+      if (typeof window.efConfirm === 'function') {
+        window.efConfirm({
+          title: 'Publish exam results?',
+          message: 'Finalized scores will immediately become visible to students according to this exam’s visibility policy.',
+          confirmLabel: 'Publish Results',
+          destructive: false,
+          onConfirm: function () {
+            form.submit();
+          }
+        });
+      } else {
+        form.submit();
+      }
+    }
+
+    function efOpenRegradeModal() {
+      var modal = document.getElementById('regrade-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+      }
+      var select = document.getElementById('regrade-question-select');
+      if (select) {
+        efSwitchQuestionPanel(select.value);
+      }
+    }
+
+    function efCloseRegradeModal() {
+      var modal = document.getElementById('regrade-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function efSwitchQuestionPanel(examQuestionId) {
+      var panels = document.querySelectorAll('.oq-panel');
+      panels.forEach(function (panel) {
+        panel.classList.add('hidden');
+        panel.querySelectorAll('input, textarea, select').forEach(function (el) {
+          el.disabled = true;
+        });
+      });
+      if (!examQuestionId) {
+        return;
+      }
+      var active = document.getElementById('oq-panel-' + examQuestionId);
+      if (active) {
+        active.classList.remove('hidden');
+        active.querySelectorAll('input, textarea, select').forEach(function (el) {
+          el.disabled = false;
+        });
+      }
+    }
+  </script>
+</section>
+</html>
+

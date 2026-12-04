@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Exam Submitted', 'student-exams', ~{::section})}">
+<section class="mx-auto max-w-xl py-6">
+  <div class="ef-card p-8 text-center space-y-6">
+    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
+      <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </div>
+
+    <div class="space-y-2">
+      <span th:if="${autoSubmitted}" class="ef-badge ef-badge-pending-review">Auto-submitted when time expired</span>
+      <span th:if="${!autoSubmitted and attempt.status.name() == 'VOIDED'}" class="ef-badge ef-badge-cancelled">Exam cancelled (Attempt voided)</span>
+      <span th:if="${!autoSubmitted and attempt.status.name() != 'VOIDED'}" class="ef-badge ef-badge-finalized">Submitted manually</span>
+
+      <h1 class="text-2xl font-semibold tracking-tight text-foreground" th:text="${examTitle}">Examination</h1>
+      <p class="text-sm text-muted-foreground">
+        Your answers have been recorded safely.
+        <span th:if="${attempt.gradingStatus.name() == 'PENDING_REVIEW'}">
+          Objective questions are graded; short-answer responses are awaiting instructor review.
+        </span>
+      </p>
+    </div>
+
+    <dl class="grid grid-cols-2 gap-4 rounded-xl border border-border bg-muted/30 p-4 text-left text-sm">
+      <div>
+        <dt class="text-xs text-muted-foreground">Attempt</dt>
+        <dd class="mt-0.5 font-mono font-semibold tabular-nums text-foreground" th:text="'#' + ${attempt.attemptNumber}">#1</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-muted-foreground">Questions Answered</dt>
+        <dd class="mt-0.5 font-mono font-semibold tabular-nums text-foreground"
+            th:text="${answeredCount + ' / ' + totalQuestions}">0 / 0</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-muted-foreground">Submitted At</dt>
+        <dd class="mt-0.5 font-mono text-xs font-medium tabular-nums text-foreground"
+            th:text="${attempt.submittedAt != null ? #temporals.format(attempt.submittedAt, 'yyyy-MM-dd HH:mm:ss') + ' UTC' : '—'}">—</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-muted-foreground">Grading Status</dt>
+        <dd class="mt-0.5 font-mono text-xs font-medium text-foreground"
+            th:text="${#strings.replace(attempt.gradingStatus.name(), '_', ' ')}">FINALIZED</dd>
+      </div>
+    </dl>
+
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+      <a th:href="@{/student/exams}" class="ef-btn-outline">Back to My Exams</a>
+      <a th:href="@{/student/results}" class="ef-btn-primary">View My Results</a>
+    </div>
+  </div>
+</section>
+</html>

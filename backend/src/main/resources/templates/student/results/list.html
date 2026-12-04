@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('My Results', 'student-results', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('My results', 'Track released exam grades, pass/fail standing, and detailed question breakdowns.', ~{::studentResActions})}"></div>
+  <div th:remove="all">
+    <div th:fragment="studentResActions" class="flex flex-wrap items-center gap-2">
+      <a th:href="@{/student/exams}" class="ef-btn-outline">Browse exams</a>
+    </div>
+  </div>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <div th:if="${#lists.isEmpty(page.content)}"
+       th:replace="~{fragments/components :: emptyState('No submitted exams yet', 'Your submitted exam attempts and published results will appear here.', '/student/exams', 'Browse exams')}">
+  </div>
+
+  <div th:unless="${#lists.isEmpty(page.content)}" class="ef-table-wrap">
+    <table class="ef-table" id="student-results-table">
+      <thead>
+        <tr>
+          <th>Exam</th>
+          <th>Attempt</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th>Score</th>
+          <th>Outcome</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${page.content}">
+          <td>
+            <p class="font-medium text-foreground" th:text="${row.examTitle}">Exam Title</p>
+            <p th:if="${row.subjectName != null}" class="text-xs text-muted-foreground" th:text="${row.subjectName}">Subject</p>
+          </td>
+          <td class="font-mono tabular-nums" th:text="'#' + ${row.attemptNumber}">#1</td>
+          <td class="font-mono text-xs text-muted-foreground"
+              th:text="${submittedAtTexts[row.attemptId]}">2026-12-01 09:00 UTC</td>
+          <td>
+            <span th:if="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED'}"
+                  class="ef-badge ef-badge-published">Published</span>
+            <span th:unless="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED'}"
+                  class="ef-badge ef-badge-draft">Awaiting Results</span>
+          </td>
+          <td class="font-mono tabular-nums">
+            <span th:if="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED' and row.score != null}"
+                  th:text="${row.score} + ' / ' + ${row.totalMarks} + ' (' + ${row.percentage} + '%)'">85.00 / 100.00 (85.00%)</span>
+            <span th:unless="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED' and row.score != null}"
+                  class="text-muted-foreground">Pending</span>
+          </td>
+          <td>
+            <span th:if="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED' and row.passed != null and row.passed}"
+                  class="ef-badge ef-badge-published">Passed</span>
+            <span th:if="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED' and row.passed != null and !row.passed}"
+                  class="ef-badge ef-badge-cancelled">Failed</span>
+            <span th:unless="${row.resultsPublished and row.gradingStatus.name() == 'FINALIZED' and row.passed != null}"
+                  class="text-muted-foreground">—</span>
+          </td>
+          <td class="text-right">
+            <a th:href="@{/student/results/{attemptId}(attemptId=${row.attemptId})}"
+               class="ef-btn-outline px-3 py-1.5 text-xs">View Result</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div th:if="${page.totalPages > 1}" class="flex items-center justify-between text-sm text-muted-foreground">
+    <span>
+      Page <strong class="font-mono text-foreground" th:text="${page.page + 1}">1</strong>
+      of <strong class="font-mono text-foreground" th:text="${page.totalPages}">1</strong>
+      (<span th:text="${page.totalElements}">0</span> attempts)
+    </span>
+    <div class="flex items-center gap-2">
+      <a th:if="${page.page > 0}"
+         th:href="@{/student/results(page=${page.page - 1}, size=${page.size})}"
+         class="ef-btn-outline px-3 py-1.5 text-xs">Previous</a>
+      <a th:if="${page.page + 1 < page.totalPages}"
+         th:href="@{/student/results(page=${page.page + 1}, size=${page.size})}"
+         class="ef-btn-outline px-3 py-1.5 text-xs">Next</a>
+    </div>
+  </div>
+</section>
+</html>
+

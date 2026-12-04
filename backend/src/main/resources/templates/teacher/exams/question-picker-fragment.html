@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="pickerList" id="question-picker-list" class="space-y-2">
+  <p th:if="${#lists.isEmpty(pickerQuestions)}" class="text-sm text-muted-foreground py-4 text-center">
+    No unassigned questions match these filters.
+  </p>
+  <div th:each="qs : ${pickerQuestions}"
+       class="flex items-start justify-between gap-3 rounded-lg border border-border p-3 text-sm">
+    <div class="min-w-0 space-y-1">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="ef-badge ef-badge-draft font-mono text-[11px]" th:text="${qs.type}">MCQ</span>
+        <span class="text-xs text-muted-foreground" th:text="${qs.difficulty}">MEDIUM</span>
+        <span class="font-mono text-xs text-muted-foreground" th:text="${qs.defaultMarks + ' pts'}">1.00 pts</span>
+      </div>
+      <p class="text-foreground line-clamp-2" th:text="${qs.stem}">Question stem</p>
+    </div>
+    <form th:if="${exam.status.name() == 'DRAFT'}"
+          th:action="@{/teacher/exams/{id}/wizard/questions(id=${exam.id})}" method="post" class="shrink-0">
+      <input type="hidden" name="action" value="add" />
+      <input type="hidden" name="addQuestionId" th:value="${qs.id}" />
+      <button type="submit" class="ef-btn-outline text-xs px-2.5 py-1">Add</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>
+
