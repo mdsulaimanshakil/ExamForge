@@ -201,7 +201,7 @@ class ExamWebControllerIT extends AbstractIntegrationTest {
         assertThat(examRepository.findByIdAndDeletedAtIsNull(copy.getId())).isEmpty();
 
         // ADMIN accesses /admin/exams and sees both teachers' exams with owner names
-        mvc.perform(get("/admin/exams").cookie(adminCookie))
+        mvc.perform(get("/admin/exams").param("size", "100").cookie(adminCookie))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(exam.title())))
                 .andExpect(content().string(containsString(otherExam.title())));
