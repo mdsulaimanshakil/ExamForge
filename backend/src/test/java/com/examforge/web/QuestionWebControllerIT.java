@@ -129,7 +129,9 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
                 .andExpect(content().string(not(containsString("LL(1)"))));
 
         // Duplicate, soft-delete, and restore
-        mvc.perform(post("/teacher/questions/" + mcq.getId() + "/duplicate").with(csrf()).cookie(teacherCookie))
+        mvc.perform(post("/teacher/questions/" + mcq.getId() + "/duplicate")
+                        .with(csrf())
+                        .cookie(teacherCookie))
                 .andExpect(status().is3xxRedirection());
 
         long countAfterDup = questionRepository.findAll().stream()
@@ -137,11 +139,15 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
                 .count();
         assertThat(countAfterDup).isEqualTo(3);
 
-        mvc.perform(post("/teacher/questions/" + mcq.getId() + "/delete").with(csrf()).cookie(teacherCookie))
+        mvc.perform(post("/teacher/questions/" + mcq.getId() + "/delete")
+                        .with(csrf())
+                        .cookie(teacherCookie))
                 .andExpect(status().is3xxRedirection());
         assertThat(questionRepository.findByIdAndDeletedAtIsNull(mcq.getId())).isEmpty();
 
-        mvc.perform(post("/teacher/questions/" + mcq.getId() + "/restore").with(csrf()).cookie(teacherCookie))
+        mvc.perform(post("/teacher/questions/" + mcq.getId() + "/restore")
+                        .with(csrf())
+                        .cookie(teacherCookie))
                 .andExpect(status().is3xxRedirection());
         assertThat(questionRepository.findByIdAndDeletedAtIsNull(mcq.getId())).isPresent();
     }
