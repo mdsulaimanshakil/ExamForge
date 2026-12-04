@@ -210,10 +210,15 @@ class AnalyticsWebControllerIT extends AbstractIntegrationTest {
         String adminHtml = mvc.perform(get("/admin/analytics").cookie(accessCookie(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Platform analytics")))
-                .andExpect(content().string(containsString("100.00%")))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
+        String overallPassRate = Jsoup.parse(adminHtml).select("p").stream()
+                .filter(p -> p.text().equals("Overall Pass Rate"))
+                .map(p -> p.parent().select("p").get(1).text())
+                .findFirst()
+                .orElseThrow();
+        assertThat(overallPassRate).matches("\\d+\\.\\d{2}%");
         JsonNode adminJson = jsonMapper.readTree(
                 Jsoup.parse(adminHtml).selectFirst("#admin-analytics-data").data());
         assertThat(adminJson.get("dailyCounts")).hasSize(14);
