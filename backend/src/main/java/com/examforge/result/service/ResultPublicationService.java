@@ -135,6 +135,7 @@ public class ResultPublicationService {
     public void correctAnswerKey(
             Long examId, Long examQuestionId, AnswerKeyCorrectionRequest request, AuthenticatedUser user) {
         Exam exam = examAccessPolicy.loadManageable(examId, user);
+        entityManager.find(Exam.class, examId, LockModeType.PESSIMISTIC_WRITE);
         if (exam.getStatus() != ExamStatus.PUBLISHED) {
             throw ConflictException.invalidState("Answer keys can only be corrected on published exams.");
         }
@@ -162,6 +163,7 @@ public class ResultPublicationService {
     @Transactional
     public RegradeResponse regradeExam(Long examId, AuthenticatedUser user) {
         examAccessPolicy.loadManageable(examId, user);
+        entityManager.find(Exam.class, examId, LockModeType.PESSIMISTIC_WRITE);
         List<ExamAttempt> finalizedAttempts =
                 examAttemptRepository.findByExamIdAndGradingStatus(examId, GradingStatus.FINALIZED);
 
