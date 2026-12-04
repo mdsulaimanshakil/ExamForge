@@ -106,7 +106,10 @@ public class ProfileService {
             return null;
         }
         String hash = sha256Hex(rawRefreshToken);
-        return refreshTokenRepository.findByTokenHash(hash).map(RefreshToken::getFamilyId).orElse(null);
+        return refreshTokenRepository
+                .findByTokenHash(hash)
+                .map(RefreshToken::getFamilyId)
+                .orElse(null);
     }
 
     private static String sha256Hex(String value) {

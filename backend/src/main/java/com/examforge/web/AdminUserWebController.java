@@ -70,14 +70,8 @@ public class AdminUserWebController {
             @CurrentUser AuthenticatedUser actor,
             RedirectAttributes redirect) {
         try {
-            CreateUserRequest req = new CreateUserRequest(
-                    email,
-                    fullName,
-                    role,
-                    temporaryPassword,
-                    null,
-                    studentCode,
-                    department);
+            CreateUserRequest req =
+                    new CreateUserRequest(email, fullName, role, temporaryPassword, null, studentCode, department);
             AdminUserSummary created = adminUserService.createUser(req, actor.id());
             redirect.addFlashAttribute("successMessage", "Created user " + created.email() + ".");
             return "redirect:/admin/users";
