@@ -2,7 +2,8 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: page('Exam Oversight', 'admin-exams', ~{::section})}">
 <section class="space-y-6">
-  <div th:replace="~{fragments/components :: pageHeader('Exam oversight', 'Monitor exams across all teachers and intervene when necessary.', null)}"></div>
+  <div th:replace="~{fragments/components :: pageHeader('Exam oversight', 'Monitor exams across all teachers and intervene when necessary.', ~{::#admin-exam-actions})}"></div>
+  <span id="admin-exam-actions" class="hidden"></span>
 
   <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
   <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
