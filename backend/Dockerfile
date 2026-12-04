@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ---- Build stage ----
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /workspace
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -10,7 +10,7 @@ RUN ./mvnw -B -ntp -q package -DskipTests -Djacoco.skip=true \
     && cp target/examforge-backend-*.jar /workspace/app.jar
 
 # ---- Runtime stage ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 RUN groupadd --system --gid 10001 examforge \
     && useradd --system --uid 10001 --gid examforge --no-create-home examforge
 WORKDIR /app
