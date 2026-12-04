@@ -2,9 +2,13 @@ package com.examforge.attempt.dto;
 
 import com.examforge.attempt.AnswerPayload;
 import com.examforge.attempt.AttemptStatus;
+import com.examforge.attempt.GradingStatus;
 import com.examforge.exam.ExamAvailability;
 import com.examforge.exam.MultiSelectScoring;
 import com.examforge.question.QuestionType;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -89,4 +93,31 @@ public final class AttemptDtos {
             List<AttemptAnswerDto> answers) {}
 
     public record StartAttemptResult(AttemptSessionResponse session, boolean created) {}
+
+    public record SaveAnswerItem(
+            @NotNull Long examQuestionId, AnswerPayload answer, boolean bookmarked, int clientSeq) {}
+
+    public record SaveAnswersRequest(
+            @NotNull @Size(max = 50) List<@Valid SaveAnswerItem> answers) {}
+
+    public record AnswerSeqRef(Long examQuestionId, int clientSeq) {}
+
+    public record SaveAck(
+            Instant savedAt,
+            Instant serverTime,
+            Instant deadlineAt,
+            List<AnswerSeqRef> accepted,
+            List<AnswerSeqRef> ignoredStale) {}
+
+    public record SubmitAttemptRequest(@Size(max = 50) List<@Valid SaveAnswerItem> answers) {}
+
+    public record SubmissionResponse(
+            Long attemptId,
+            AttemptStatus status,
+            Instant submittedAt,
+            String submissionType,
+            int answeredCount,
+            int totalQuestions,
+            GradingStatus gradingStatus,
+            boolean lateAnswersIgnored) {}
 }
