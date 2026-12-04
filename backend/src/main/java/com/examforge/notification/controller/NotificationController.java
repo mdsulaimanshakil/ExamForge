@@ -70,4 +70,3 @@ public class NotificationController {
         return ResponseEntity.accepted().body(notificationService.sendExamAnnouncement(examId, request, user));
     }
 }
-

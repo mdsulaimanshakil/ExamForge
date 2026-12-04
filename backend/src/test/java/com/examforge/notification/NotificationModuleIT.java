@@ -108,8 +108,7 @@ class NotificationModuleIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.count").value(studentNotes.size()));
 
         // SEC-11: another user's notification -> 404 RESOURCE_NOT_FOUND
-        mvc.perform(patch("/api/v1/notifications/" + targetId + "/read")
-                        .header(HttpHeaders.AUTHORIZATION, otherBearer))
+        mvc.perform(patch("/api/v1/notifications/" + targetId + "/read").header(HttpHeaders.AUTHORIZATION, otherBearer))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
 
@@ -152,8 +151,10 @@ class NotificationModuleIT extends AbstractIntegrationTest {
         reminderScheduler.dispatchUpcomingReminders();
         long afterFirst = notificationRepository.countByRecipientIdAndReadAtIsNull(student.getId());
         assertThat(afterFirst).isGreaterThanOrEqualTo(2);
-        assertThat(dispatchRepository.existsByExamIdAndKind(exam.getId(), "REMINDER_24H")).isTrue();
-        assertThat(dispatchRepository.existsByExamIdAndKind(exam.getId(), "REMINDER_1H")).isTrue();
+        assertThat(dispatchRepository.existsByExamIdAndKind(exam.getId(), "REMINDER_24H"))
+                .isTrue();
+        assertThat(dispatchRepository.existsByExamIdAndKind(exam.getId(), "REMINDER_1H"))
+                .isTrue();
 
         // Second scheduler run sends zero duplicate reminders
         reminderScheduler.dispatchUpcomingReminders();

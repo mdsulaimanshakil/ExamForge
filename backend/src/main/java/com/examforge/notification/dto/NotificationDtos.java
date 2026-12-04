@@ -27,4 +27,3 @@ public final class NotificationDtos {
 
     public record AnnouncementResponse(int recipients) {}
 }
-
