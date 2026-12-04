@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head('Sign in')}"></head>
+<body class="min-h-screen bg-background text-foreground antialiased">
+  <div class="grid min-h-screen lg:grid-cols-2">
+    <!-- Left Brand Panel (>= lg) -->
+    <section class="hidden lg:flex flex-col justify-between bg-gradient-to-br from-indigo-600 via-primary to-violet-700 p-10 text-white">
+      <div class="flex items-center gap-3">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </span>
+        <span class="text-xl font-semibold tracking-tight">ExamForge</span>
+      </div>
+
+      <div class="max-w-md space-y-6">
+        <h1 class="text-3xl font-bold leading-tight tracking-tight">
+          Calm, reliable online examinations built for precision.
+        </h1>
+        <p class="text-sm leading-relaxed text-indigo-100">
+          Conduct timed assessments with deterministic grading, real-time autosave, and clear analytics across every role.
+        </p>
+        <ul class="space-y-3 text-sm text-indigo-50">
+          <li class="flex items-start gap-3">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Distraction-free timed exam runner with automatic autosave &amp; resume</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Exact BigDecimal auto-grading paired with rubric-ready manual review</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Item discrimination analytics, rank tracking &amp; full audit trail</span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="text-xs text-indigo-200">
+        ExamForge Platform · Role-based Assessment &amp; Analytics
+      </p>
+    </section>
+
+    <!-- Right Form Panel -->
+    <section class="flex flex-col justify-between px-4 py-6 sm:px-8 lg:px-12">
+      <div class="flex items-center justify-between">
+        <a th:href="@{/login}" class="flex lg:hidden items-center gap-2 font-semibold text-foreground no-underline">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </span>
+          <span class="text-base tracking-tight">ExamForge</span>
+        </a>
+        <div class="hidden lg:block"></div>
+
+        <button
+          type="button"
+          data-ef-theme-toggle
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+          aria-label="Toggle color theme"
+          title="Toggle theme"
+        >
+          <svg data-ef-theme-icon="sun" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg data-ef-theme-icon="moon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+
+      <main class="mx-auto my-auto w-full max-w-md py-8">
+        <div class="ef-card p-6 sm:p-8 space-y-6">
+          <div class="space-y-1.5">
+            <h2 class="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h2>
+            <p class="text-sm text-muted-foreground">Sign in to access your exams, grading, or dashboard.</p>
+          </div>
+
+          <!-- Registration Success Banner -->
+          <div th:if="${param.registered != null or registeredMessage != null}"
+               role="status"
+               class="rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-foreground">
+            <p class="font-medium text-success">Account created</p>
+            <p class="mt-0.5 text-xs text-muted-foreground"
+               th:text="${registeredMessage != null ? registeredMessage : 'Your student account is ready. Sign in below.'}">
+              Your student account is ready. Sign in below.
+            </p>
+          </div>
+
+          <!-- Logged Out Banner -->
+          <div th:if="${param.loggedOut != null}"
+               role="status"
+               class="rounded-lg border border-info/40 bg-info/10 px-4 py-3 text-sm text-foreground">
+            <p class="font-medium text-info">Signed out</p>
+            <p class="mt-0.5 text-xs text-muted-foreground">Your session has ended safely.</p>
+          </div>
+
+          <!-- Error / Account Lockout Banner -->
+          <div th:if="${loginError != null}"
+               role="alert"
+               class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <p class="font-medium" th:text="${loginError}">Invalid email or password.</p>
+            <p th:if="${lockedUntil != null}" class="mt-1 text-xs text-muted-foreground">
+              Account locked until <span class="font-mono font-medium text-foreground" th:text="${lockedUntil}">2026-12-01T09:15:00Z</span>
+            </p>
+          </div>
+
+          <form th:action="@{/login}" th:object="${loginForm}" method="post" class="space-y-4" data-ef-auth-form novalidate>
+            <input th:if="${next != null}" type="hidden" name="next" th:value="${next}" />
+
+            <div class="space-y-1.5">
+              <label for="email" class="block text-sm font-medium text-foreground">
+                Email <span class="text-destructive">*</span>
+              </label>
+              <input
+                id="email"
+                type="email"
+                th:field="*{email}"
+                autocomplete="email"
+                placeholder="you@university.edu"
+                class="ef-input"
+                th:classappend="${#fields.hasErrors('email')} ? 'border-destructive' : ''"
+                required
+              />
+              <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-xs text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="password" class="block text-sm font-medium text-foreground">
+                Password <span class="text-destructive">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  id="password"
+                  type="password"
+                  th:field="*{password}"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="ef-input pr-10"
+                  th:classappend="${#fields.hasErrors('password')} ? 'border-destructive' : ''"
+                  required
+                />
+                <button
+                  type="button"
+                  data-ef-toggle-password="password"
+                  class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  aria-label="Show password"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="text-xs text-destructive"></p>
+            </div>
+
+            <button type="submit" class="ef-btn-primary w-full" data-ef-submit-btn>
+              Sign in
+            </button>
+          </form>
+
+          <p class="text-center text-sm text-muted-foreground">
+            New student?
+            <a th:href="@{/register}" class="font-medium text-primary hover:underline">Create an account</a>
+          </p>
+        </div>
+      </main>
+
+      <div class="text-center text-xs text-muted-foreground">
+        &copy; ExamForge
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll("[data-ef-toggle-password]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var targetId = btn.getAttribute("data-ef-toggle-password");
+          var input = document.getElementById(targetId);
+          if (!input) return;
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        });
+      });
+
+      var form = document.querySelector("[data-ef-auth-form]");
+      if (form) {
+        form.addEventListener("submit", function () {
+          var btn = form.querySelector("[data-ef-submit-btn]");
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
+
