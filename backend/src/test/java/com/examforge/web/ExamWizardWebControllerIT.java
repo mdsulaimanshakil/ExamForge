@@ -119,8 +119,8 @@ class ExamWizardWebControllerIT extends AbstractIntegrationTest {
 
         Instant start = clock.instant().plus(Duration.ofHours(2));
         Instant end = start.plus(Duration.ofHours(3));
-        String startStr = LocalDateTime.ofInstant(start, ZoneOffset.UTC).toString().substring(0, 16);
-        String endStr = LocalDateTime.ofInstant(end, ZoneOffset.UTC).toString().substring(0, 16);
+        String startStr = utcInput(start);
+        String endStr = utcInput(end);
 
         mvc.perform(post(step2Url)
                         .param("windowStart", startStr)
@@ -219,6 +219,11 @@ class ExamWizardWebControllerIT extends AbstractIntegrationTest {
                         null,
                         null),
                 auth);
+    }
+
+    private static String utcInput(Instant instant) {
+        String iso = LocalDateTime.ofInstant(instant, ZoneOffset.UTC).toString();
+        return iso.substring(0, 16);
     }
 
     private Cookie accessCookie(User user) {

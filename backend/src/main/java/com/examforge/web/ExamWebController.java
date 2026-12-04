@@ -114,7 +114,8 @@ public class ExamWebController {
         model.addAttribute("step", 1);
         model.addAttribute("exam", null);
         model.addAttribute("subjects", subjects);
-        model.addAttribute("defaultSubjectId", subjects.isEmpty() ? null : subjects.get(0).id());
+        Long defaultSubjectId = subjects.isEmpty() ? null : subjects.get(0).id();
+        model.addAttribute("defaultSubjectId", defaultSubjectId);
         return "teacher/exams/wizard";
     }
 
@@ -132,8 +133,23 @@ public class ExamWebController {
         try {
             if (examId == null) {
                 ExamRequest req = new ExamRequest(
-                        title, description, instructions, subjectId, null, null, null, null, null, null, null, null,
-                        null, null, null, null, null);
+                        title,
+                        description,
+                        instructions,
+                        subjectId,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
                 ExamDetail created = examService.create(req, user);
                 return "redirect:/teacher/exams/" + created.id() + "/edit?step=2";
             }
@@ -451,12 +467,12 @@ public class ExamWebController {
             Model model) {
         Set<Long> assigned =
                 exam.questions().stream().map(ExamQuestionResponse::questionId).collect(Collectors.toSet());
-        List<QuestionSummary> available = questionService
-                .search(new QuestionFilter(q, subjectId, null, type, difficulty, null, null, false), PageRequest.of(0, 20), user)
-                .content()
-                .stream()
-                .filter(qs -> !assigned.contains(qs.id()))
-                .toList();
+        QuestionFilter filter =
+                new QuestionFilter(q, subjectId, null, type, difficulty, null, null, false);
+        PageRequest firstPage = PageRequest.of(0, 20);
+        List<QuestionSummary> found = questionService.search(filter, firstPage, user).content();
+        List<QuestionSummary> available =
+                found.stream().filter(qs -> !assigned.contains(qs.id())).toList();
         model.addAttribute("pickerQuestions", available);
         model.addAttribute("types", QuestionType.values());
         model.addAttribute("difficulties", Difficulty.values());
@@ -467,17 +483,25 @@ public class ExamWebController {
     private void populateReadinessModel(ExamDetail exam, Model model) {
         Instant now = clock.instant();
         boolean hasQuestions = !exam.questions().isEmpty();
-        boolean hasSchedule = exam.windowStart() != null && exam.windowEnd() != null && exam.durationMinutes() != null;
-        boolean windowFuture = hasSchedule && exam.windowStart().isAfter(now) && exam.windowEnd().isAfter(exam.windowStart());
-        boolean durationFits = hasSchedule
-                && exam.durationMinutes() <= ChronoUnit.MINUTES.between(exam.windowStart(), exam.windowEnd());
+        boolean hasSchedule =
+                exam.windowStart() != null && exam.windowEnd() != null && exam.durationMinutes() != null;
+        boolean startAfterNow = hasSchedule && exam.windowStart().isAfter(now);
+        boolean endAfterStart = hasSchedule && exam.windowEnd().isAfter(exam.windowStart());
+        boolean windowFuture = startAfterNow && endAfterStart;
+        boolean durationFits = false;
+        if (hasSchedule) {
+            long windowMinutes = ChronoUnit.MINUTES.between(exam.windowStart(), exam.windowEnd());
+            durationFits = exam.durationMinutes() <= windowMinutes;
+        }
         boolean passingValid = exam.passingMarks().compareTo(exam.totalMarks()) <= 0;
+        boolean scheduleReady = hasSchedule && windowFuture && durationFits;
+        boolean readyToPublish = hasQuestions && scheduleReady && passingValid;
         model.addAttribute("hasQuestions", hasQuestions);
         model.addAttribute("hasSchedule", hasSchedule);
         model.addAttribute("windowFuture", windowFuture);
         model.addAttribute("durationFits", durationFits);
         model.addAttribute("passingValid", passingValid);
-        model.addAttribute("readyToPublish", hasQuestions && hasSchedule && windowFuture && durationFits && passingValid);
+        model.addAttribute("readyToPublish", readyToPublish);
     }
 
     private static List<ExamQuestionItem> buildUpdatedQuestionItems(
@@ -491,8 +515,9 @@ public class ExamWebController {
         List<ExamQuestionItem> items = new ArrayList<>();
         if ("save".equals(action) && submittedIds != null) {
             for (int i = 0; i < submittedIds.size(); i++) {
-                BigDecimal m = (submittedMarks != null && i < submittedMarks.size()) ? submittedMarks.get(i) : null;
-                items.add(new ExamQuestionItem(submittedIds.get(i), m));
+                boolean hasMark = submittedMarks != null && i < submittedMarks.size();
+                BigDecimal mark = hasMark ? submittedMarks.get(i) : null;
+                items.add(new ExamQuestionItem(submittedIds.get(i), mark));
             }
             return items;
         }
@@ -529,7 +554,11 @@ public class ExamWebController {
     }
 
     private static String toDateTimeLocal(Instant instant) {
-        return instant == null ? "" : LocalDateTime.ofInstant(instant, ZoneOffset.UTC).toString().substring(0, 16);
+        if (instant == null) {
+            return "";
+        }
+        String iso = LocalDateTime.ofInstant(instant, ZoneOffset.UTC).toString();
+        return iso.substring(0, 16);
     }
 
     private static String safeReturnTarget(String candidate, String fallback) {
