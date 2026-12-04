@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${exam.title}, ${adminMode ? 'admin-exams' : 'teacher-exams'}, ~{::section})}">
+<section class="space-y-6"
+         th:with="badgeState=${exam.status.name() == 'PUBLISHED' and exam.availability != null ? exam.availability.name() : exam.status.name()}">
+
+  <!-- Header & Lifecycle Actions -->
+  <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a th:href="@{${baseExamPath}}" class="text-xs text-muted-foreground hover:text-foreground">&larr; Back to exams</a>
+        <span class="ef-badge ef-badge-draft font-mono" th:text="${subject.code}">CS201</span>
+        <span th:replace="~{fragments/components :: statusBadge(${badgeState})}"></span>
+      </div>
+      <h1 class="text-2xl font-semibold tracking-tight text-foreground" th:text="${exam.title}">Exam Title</h1>
+      <p class="text-xs text-muted-foreground">
+        Owner: <span class="font-medium text-foreground" th:text="${ownerName}">Teacher</span>
+        · Duration: <span class="font-mono" th:text="${exam.durationMinutes != null ? exam.durationMinutes + ' min' : 'Not set'}">60 min</span>
+        · Marks: <span class="font-mono" th:text="${exam.totalMarks + ' (pass ' + exam.passingMarks + ')'}">0.00</span>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <a th:if="${!adminMode and exam.status.name() == 'DRAFT'}"
+         th:href="@{/teacher/exams/{id}/edit(id=${exam.id})}" class="ef-btn-outline">Edit draft</a>
+
+      <form th:if="${!adminMode and exam.status.name() == 'DRAFT'}" id="publish-exam-form"
+            th:action="@{/teacher/exams/{id}/publish(id=${exam.id})}" method="post">
+        <button type="button" class="ef-btn-primary"
+                onclick="efConfirm({title:'Publish this exam?',message:'Questions and answer keys will be frozen into immutable snapshots.',confirmLabel:'Publish exam',destructive:false,onConfirm:()=>document.getElementById('publish-exam-form').submit()})">Publish</button>
+      </form>
+
+      <button th:if="${exam.status.name() == 'PUBLISHED' and (exam.availability == null or exam.availability.name() != 'ENDED')}"
+              type="button" class="ef-btn-destructive"
+              onclick="document.getElementById('cancel-exam-modal').classList.remove('hidden')">Cancel exam</button>
+
+      <form th:if="${exam.status.name() == 'CANCELLED' or (exam.status.name() == 'PUBLISHED' and exam.availability != null and exam.availability.name() == 'ENDED')}"
+            id="archive-exam-form" th:action="@{${baseExamPath} + '/' + ${exam.id} + '/archive'}" method="post">
+        <input type="hidden" name="returnTo" th:value="${baseExamPath + '/' + exam.id}" />
+        <button type="button" class="ef-btn-secondary"
+                onclick="efConfirm({title:'Archive exam?',message:'Archived exams become read-only historical records.',confirmLabel:'Archive',destructive:false,onConfirm:()=>document.getElementById('archive-exam-form').submit()})">Archive</button>
+      </form>
+
+      <form th:unless="${adminMode}" th:action="@{/teacher/exams/{id}/duplicate(id=${exam.id})}" method="post">
+        <button type="submit" class="ef-btn-outline">Duplicate</button>
+      </form>
+
+      <a th:unless="${adminMode}" th:href="@{/teacher/exams/{id}(id=${exam.id},announce=1)}"
+         id="m07-announcement-slot" class="ef-btn-outline" title="Announcement (M07)">Send announcement</a>
+
+      <form th:if="${!adminMode and exam.status.name() != 'PUBLISHED'}" id="delete-exam-form"
+            th:action="@{/teacher/exams/{id}/delete(id=${exam.id})}" method="post">
+        <button type="button" class="ef-btn-ghost text-destructive"
+                onclick="efConfirm({title:'Delete exam?',message:'This soft-deletes the exam.',confirmLabel:'Delete',destructive:true,onConfirm:()=>document.getElementById('delete-exam-form').submit()})">Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <!-- Detail & Cross-Module Navigation Tabs -->
+  <div class="flex flex-wrap items-center gap-1 border-b border-border pb-2">
+    <a th:href="@{${baseExamPath} + '/' + ${exam.id}(tab='overview')}"
+       th:class="${activeTab == 'overview'} ? 'rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary' : 'rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted'">Overview</a>
+    <a th:href="@{${baseExamPath} + '/' + ${exam.id}(tab='questions')}"
+       th:class="${activeTab == 'questions'} ? 'rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary' : 'rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted'">Questions (<span th:text="${#lists.size(exam.questions)}">0</span>)</a>
+    <a th:href="@{/teacher/exams/{id}/submissions(id=${exam.id})}" class="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">Submissions</a>
+    <a th:href="@{/teacher/exams/{id}/results(id=${exam.id})}" class="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">Results</a>
+    <a th:href="@{/teacher/exams/{id}/analytics(id=${exam.id})}" class="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">Analytics</a>
+  </div>
+
+  <!-- Overview Tab -->
+  <div th:if="${activeTab == 'overview'}" class="grid gap-6 lg:grid-cols-2">
+    <div class="ef-card p-6 space-y-4">
+      <h2 class="text-base font-semibold">Schedule &amp; Rules</h2>
+      <dl class="grid grid-cols-2 gap-3 text-sm">
+        <dt class="text-muted-foreground">Window start</dt>
+        <dd class="font-mono" th:text="${exam.windowStart != null ? #temporals.format(exam.windowStart, 'yyyy-MM-dd HH:mm') + ' UTC' : 'Not set'}">-</dd>
+        <dt class="text-muted-foreground">Window end</dt>
+        <dd class="font-mono" th:text="${exam.windowEnd != null ? #temporals.format(exam.windowEnd, 'yyyy-MM-dd HH:mm') + ' UTC' : 'Not set'}">-</dd>
+        <dt class="text-muted-foreground">Max attempts</dt>
+        <dd class="font-mono" th:text="${exam.maxAttempts}">1</dd>
+        <dt class="text-muted-foreground">Shuffle Qs / Options</dt>
+        <dd th:text="${(exam.shuffleQuestions ? 'Yes' : 'No') + ' / ' + (exam.shuffleOptions ? 'Yes' : 'No')}">No / No</dd>
+        <dt class="text-muted-foreground">Negative marking</dt>
+        <dd th:text="${exam.negativeMarkingEnabled ? 'Enabled (' + exam.negativeMarkRatio + 'x)' : 'Off'}">Off</dd>
+        <dt class="text-muted-foreground">Multi-select scoring</dt>
+        <dd class="font-mono text-xs" th:text="${exam.multiSelectScoring}">ALL_OR_NOTHING</dd>
+        <dt class="text-muted-foreground">Result visibility</dt>
+        <dd class="font-mono text-xs" th:text="${exam.resultVisibility}">SCORE_ONLY</dd>
+        <dt class="text-muted-foreground">Access code</dt>
+        <dd class="font-mono" th:text="${exam.accessCode != null ? exam.accessCode : 'None'}">None</dd>
+      </dl>
+    </div>
+
+    <div class="ef-card p-6 space-y-4">
+      <h2 class="text-base font-semibold">Description &amp; Instructions</h2>
+      <div class="text-sm text-muted-foreground" th:if="${descriptionHtml == null or descriptionHtml.isEmpty()}">No description provided.</div>
+      <div class="text-sm" th:if="${descriptionHtml != null and !descriptionHtml.isEmpty()}" th:utext="${descriptionHtml}"></div>
+      <div class="border-t border-border pt-3">
+        <p class="text-xs font-semibold uppercase text-muted-foreground mb-1">Student Instructions</p>
+        <div class="text-sm text-muted-foreground" th:if="${instructionsHtml == null or instructionsHtml.isEmpty()}">No instructions provided.</div>
+        <div class="text-sm" th:if="${instructionsHtml != null and !instructionsHtml.isEmpty()}" th:utext="${instructionsHtml}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Questions Tab -->
+  <div th:if="${activeTab == 'questions'}" class="space-y-4">
+    <div th:if="${exam.status.name() != 'DRAFT'}" class="rounded-lg border border-info/40 bg-info/10 px-4 py-2.5 text-xs text-info">
+      Questions are frozen in immutable snapshots because this exam has been published.
+    </div>
+    <div th:if="${#lists.isEmpty(exam.questions)}" class="ef-card p-8 text-center text-sm text-muted-foreground">
+      No questions assigned yet.
+    </div>
+    <div th:unless="${#lists.isEmpty(exam.questions)}" class="ef-table-wrap">
+      <table class="ef-table">
+        <thead><tr><th>#</th><th>Type</th><th>Difficulty</th><th>Stem</th><th>Marks</th></tr></thead>
+        <tbody>
+          <tr th:each="item : ${exam.questions}">
+            <td class="font-mono" th:text="${item.position}">1</td>
+            <td><span class="ef-badge ef-badge-draft font-mono" th:text="${item.type}">MCQ</span></td>
+            <td><span class="ef-badge ef-badge-upcoming" th:text="${item.difficulty}">MEDIUM</span></td>
+            <td class="max-w-lg truncate" th:text="${#strings.abbreviate(item.stem, 110)}">Stem</td>
+            <td class="font-mono tabular-nums" th:text="${item.marks}">1.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Cancel Exam Modal -->
+  <div id="cancel-exam-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <form th:action="@{${baseExamPath} + '/' + ${exam.id} + '/cancel'}" method="post" class="ef-card w-full max-w-md p-6 space-y-4">
+      <input type="hidden" name="returnTo" th:value="${baseExamPath + '/' + exam.id}" />
+      <h2 class="text-lg font-semibold">Cancel exam?</h2>
+      <p class="text-xs text-muted-foreground">Any in-progress student attempts will be voided and students will be notified.</p>
+      <div>
+        <label for="cancel-reason" class="block text-sm font-medium mb-1">Reason (optional)</label>
+        <textarea id="cancel-reason" name="reason" rows="2" maxlength="500" class="ef-input" placeholder="e.g., Rescheduled due to campus closure"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="ef-btn-secondary" onclick="document.getElementById('cancel-exam-modal').classList.add('hidden')">Keep exam</button>
+        <button type="submit" class="ef-btn-destructive">Confirm cancel</button>
+      </div>
+    </form>
+  </div>
+</section>
+</html>
+
