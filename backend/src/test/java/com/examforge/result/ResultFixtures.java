@@ -14,6 +14,7 @@ import com.examforge.exam.ExamQuestionRepository;
 import com.examforge.exam.ExamRepository;
 import com.examforge.exam.ExamStatus;
 import com.examforge.exam.MultiSelectScoring;
+import com.examforge.exam.ResultVisibility;
 import com.examforge.grading.QuestionSnapshot;
 import com.examforge.question.Question;
 import com.examforge.question.QuestionRepository;
@@ -85,17 +86,37 @@ class ResultFixtures {
 
     Exam createPublishedExam(
             Long subjectId, Long teacherId, BigDecimal totalMarks, BigDecimal passingMarks, Instant now) {
+        return createPublishedExam(
+                subjectId,
+                teacherId,
+                totalMarks,
+                passingMarks,
+                now.minus(2, ChronoUnit.HOURS),
+                now.plus(2, ChronoUnit.HOURS),
+                ResultVisibility.FULL_BREAKDOWN);
+    }
+
+    Exam createPublishedExam(
+            Long subjectId,
+            Long teacherId,
+            BigDecimal totalMarks,
+            BigDecimal passingMarks,
+            Instant windowStart,
+            Instant windowEnd,
+            ResultVisibility visibility) {
         Exam exam = new Exam("Manual Grading IT Exam", "Desc", "Instr", subjectId, teacherId);
         exam.setStatus(ExamStatus.PUBLISHED);
-        exam.setWindowStart(now.minus(2, ChronoUnit.HOURS));
-        exam.setWindowEnd(now.plus(2, ChronoUnit.HOURS));
+        exam.setWindowStart(windowStart);
+        exam.setWindowEnd(windowEnd);
         exam.setDurationMinutes(60);
         exam.setTotalMarks(totalMarks);
         exam.setPassingMarks(passingMarks);
         exam.setNegativeMarkingEnabled(false);
         exam.setNegativeMarkRatio(BigDecimal.ZERO);
         exam.setMultiSelectScoring(MultiSelectScoring.ALL_OR_NOTHING);
-        exam.setPublishedAt(now.minus(3, ChronoUnit.HOURS));
+        exam.setMaxAttempts(3);
+        exam.setResultVisibility(visibility);
+        exam.setPublishedAt(windowStart.minus(1, ChronoUnit.HOURS));
         return examRepository.saveAndFlush(exam);
     }
 
