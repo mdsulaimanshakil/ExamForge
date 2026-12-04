@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="topicsPanel" id="topics-panel" class="ef-card p-5 space-y-4">
+  <div th:if="${selectedSubject == null}" class="py-10 text-center text-sm text-muted-foreground">
+    Select a subject on the left to view and manage its topics.
+  </div>
+
+  <th:block th:if="${selectedSubject != null}">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="ef-badge ef-badge-published font-mono" th:text="${selectedSubject.code}">CS101</span>
+          <h2 class="text-lg font-semibold text-foreground" th:text="${selectedSubject.name}">Subject</h2>
+        </div>
+        <p th:if="${selectedSubject.description}" class="mt-1 text-xs text-muted-foreground" th:text="${selectedSubject.description}"></p>
+      </div>
+      <span class="text-xs text-muted-foreground"><span th:text="${#lists.size(topics)}">0</span> topics</span>
+    </div>
+
+    <div th:if="${topicSuccess}" class="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs text-success" th:text="${topicSuccess}"></div>
+    <div th:if="${topicError}" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive" th:text="${topicError}"></div>
+
+    <form th:action="@{/teacher/subjects/{id}/topics(id=${selectedSubject.id})}" method="post"
+          th:attr="hx-post=@{/teacher/subjects/{id}/topics(id=${selectedSubject.id})}"
+          hx-target="#topics-panel" hx-swap="outerHTML" class="flex gap-2">
+      <input name="name" maxlength="120" required placeholder="New topic name..." class="ef-input flex-1" />
+      <button type="submit" class="ef-btn-primary shrink-0">Add topic</button>
+    </form>
+
+    <div th:if="${#lists.isEmpty(topics)}" class="py-6 text-center text-sm text-muted-foreground">
+      No topics yet for this subject.
+    </div>
+
+    <ul th:unless="${#lists.isEmpty(topics)}" class="divide-y divide-border">
+      <li th:each="t : ${topics}" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+        <form th:action="@{/teacher/subjects/{sid}/topics/{tid}/update(sid=${selectedSubject.id},tid=${t.id})}" method="post"
+              th:attr="hx-post=@{/teacher/subjects/{sid}/topics/{tid}/update(sid=${selectedSubject.id},tid=${t.id})}"
+              hx-target="#topics-panel" hx-swap="outerHTML" class="flex flex-1 items-center gap-2">
+          <input name="name" th:value="${t.name}" maxlength="120" required class="ef-input max-w-xs py-1 text-sm" />
+          <span class="text-xs text-muted-foreground shrink-0"><span th:text="${t.questionCount}">0</span> Qs</span>
+          <button type="submit" class="ef-btn-outline py-1 px-2.5 text-xs">Save</button>
+        </form>
+        <form th:action="@{/teacher/subjects/{sid}/topics/{tid}/delete(sid=${selectedSubject.id},tid=${t.id})}" method="post"
+              th:attr="hx-post=@{/teacher/subjects/{sid}/topics/{tid}/delete(sid=${selectedSubject.id},tid=${t.id})}"
+              hx-target="#topics-panel" hx-swap="outerHTML">
+          <button type="submit" class="ef-btn-ghost py-1 px-2.5 text-xs text-destructive">Delete</button>
+        </form>
+      </li>
+    </ul>
+  </th:block>
+</div>
+</body>
+</html>
+

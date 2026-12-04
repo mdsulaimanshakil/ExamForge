@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Subjects & Topics', 'teacher-subjects', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('Subjects & topics', 'Organize your curriculum subjects and topics for questions and exams.', ~{::#new-subject-btn})}"></div>
+  <button id="new-subject-btn" type="button" class="ef-btn-primary" onclick="document.getElementById('subject-modal').classList.remove('hidden')">New subject</button>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left Column: Subjects List -->
+    <div class="ef-card lg:col-span-5 divide-y divide-border overflow-hidden">
+      <div class="bg-muted/50 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Subjects (<span th:text="${#lists.size(subjects)}">0</span>)</div>
+      <div th:if="${#lists.isEmpty(subjects)}" class="p-6 text-center text-sm text-muted-foreground">No subjects yet. Create your first subject to add topics.</div>
+      <div th:each="s : ${subjects}"
+           class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40"
+           th:classappend="${selectedSubject != null and selectedSubject.id == s.id} ? 'bg-primary/5' : ''">
+        <button type="button" class="min-w-0 flex-1 text-left"
+                th:attr="hx-get=@{/teacher/subjects/{id}/topics-fragment(id=${s.id})}"
+                hx-target="#topics-panel" hx-swap="outerHTML">
+          <div class="flex items-center gap-2">
+            <span class="ef-badge ef-badge-published font-mono" th:text="${s.code}">CS101</span>
+            <span class="truncate font-medium text-foreground" th:text="${s.name}">Intro to CS</span>
+          </div>
+          <p class="mt-1 text-xs text-muted-foreground">
+            <span th:text="${s.topicCount}">0</span> topics · <span th:text="${s.questionCount}">0</span> questions
+          </p>
+        </button>
+        <div class="flex items-center gap-1">
+          <button type="button" class="ef-btn-ghost px-2 py-1 text-xs"
+                  th:attr="data-id=${s.id},data-code=${s.code},data-name=${s.name},data-desc=${s.description},data-ver=${s.version}"
+                  onclick="efOpenEditSubject(this)">Edit</button>
+          <form th:id="'del-sub-' + ${s.id}" th:action="@{/teacher/subjects/{id}/delete(id=${s.id})}" method="post">
+            <button type="button" class="ef-btn-ghost px-2 py-1 text-xs text-destructive"
+                    th:attr="data-form='del-sub-' + ${s.id},data-code=${s.code}"
+                    onclick="efConfirm({title:'Delete subject '+this.dataset.code+'?',message:'Subjects referenced by questions or exams cannot be deleted.',confirmLabel:'Delete subject',destructive:true,onConfirm:()=>document.getElementById(this.dataset.form).submit()})">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: HTMX Topics Panel -->
+    <div class="lg:col-span-7">
+      <div th:replace="~{teacher/subjects/topics-fragment :: topicsPanel}"></div>
+    </div>
+  </div>
+
+  <!-- Create Subject Modal -->
+  <div id="subject-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <form th:action="@{/teacher/subjects}" method="post" class="ef-card w-full max-w-md p-6 space-y-4">
+      <h2 class="text-lg font-semibold">New subject</h2>
+      <div><label class="block text-sm font-medium mb-1">Code *</label><input name="code" maxlength="20" required class="ef-input" placeholder="CS201" /></div>
+      <div><label class="block text-sm font-medium mb-1">Name *</label><input name="name" maxlength="120" required class="ef-input" placeholder="Data Structures" /></div>
+      <div><label class="block text-sm font-medium mb-1">Description</label><textarea name="description" rows="2" class="ef-input"></textarea></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="ef-btn-secondary" onclick="document.getElementById('subject-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="ef-btn-primary">Create subject</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit Subject Modal -->
+  <div id="edit-subject-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <form id="edit-subject-form" method="post" class="ef-card w-full max-w-md p-6 space-y-4">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}" />
+      <input type="hidden" name="version" id="edit-sub-ver" />
+      <h2 class="text-lg font-semibold">Edit subject</h2>
+      <div><label class="block text-sm font-medium mb-1">Code *</label><input id="edit-sub-code" name="code" maxlength="20" required class="ef-input" /></div>
+      <div><label class="block text-sm font-medium mb-1">Name *</label><input id="edit-sub-name" name="name" maxlength="120" required class="ef-input" /></div>
+      <div><label class="block text-sm font-medium mb-1">Description</label><textarea id="edit-sub-desc" name="description" rows="2" class="ef-input"></textarea></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="ef-btn-secondary" onclick="document.getElementById('edit-subject-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="ef-btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    function efOpenEditSubject(btn) {
+      document.getElementById('edit-subject-form').action = '/teacher/subjects/' + btn.dataset.id + '/update';
+      document.getElementById('edit-sub-code').value = btn.dataset.code || '';
+      document.getElementById('edit-sub-name').value = btn.dataset.name || '';
+      document.getElementById('edit-sub-desc').value = btn.dataset.desc || '';
+      document.getElementById('edit-sub-ver').value = btn.dataset.ver || '0';
+      document.getElementById('edit-subject-modal').classList.remove('hidden');
+    }
+  </script>
+</section>
+</html>
+
