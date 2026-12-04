@@ -21,4 +21,3 @@ public class PdfReportRenderer implements ReportFormatRenderer {
         return new OpenPdfDocumentAdapter();
     }
 }
-

@@ -21,4 +21,3 @@ public class CsvReportRenderer implements ReportFormatRenderer {
         return new CommonsCsvWriterAdapter();
     }
 }
-

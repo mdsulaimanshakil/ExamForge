@@ -142,4 +142,3 @@ public class OpenPdfDocumentAdapter implements TabularReportWriter {
         return value != null ? value : "";
     }
 }
-

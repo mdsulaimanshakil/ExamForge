@@ -11,4 +11,3 @@ public interface ReportFormatRenderer {
 
     TabularReportWriter newWriter();
 }
-

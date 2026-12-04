@@ -33,4 +33,3 @@ public record ExamExportData(
             GradingStatus gradingStatus,
             Boolean passed) {}
 }
-
