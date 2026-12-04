@@ -129,7 +129,7 @@ class ExamWizardWebControllerIT extends AbstractIntegrationTest {
                         .param("passingMarks", "2.00")
                         .param("maxAttempts", "2")
                         .param("shuffleQuestions", "true")
-                        .param("resultVisibility", ResultVisibility.IMMEDIATE.name())
+                        .param("resultVisibility", ResultVisibility.FULL_BREAKDOWN.name())
                         .param("accessCode", "QUIZ42")
                         .param("version", String.valueOf(created.getVersion()))
                         .with(csrf())
