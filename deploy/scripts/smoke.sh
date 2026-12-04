@@ -7,7 +7,8 @@ SMOKE_DEMO_CHECK="${SMOKE_DEMO_CHECK:-true}"
 echo "==> Smoke testing ExamForge at ${BASE_URL}"
 
 for i in $(seq 1 30); do
-  if curl -fsS "${BASE_URL}/api/actuator/health/readiness" | grep -q '"UP"'; then
+  readiness_body="$(curl -fsS "${BASE_URL}/api/actuator/health/readiness" || true)"
+  if grep -F '"UP"' <<< "${readiness_body}" >/dev/null; then
     echo "Readiness probe UP"
     break
   fi
@@ -20,7 +21,7 @@ done
 
 # Prometheus metrics endpoint must return 200 with JVM metrics
 prom_body="$(curl -fsS "${BASE_URL}/api/actuator/prometheus")"
-if ! echo "${prom_body}" | grep -q "jvm_memory_used_bytes"; then
+if ! grep -F "jvm_memory_used_bytes" <<< "${prom_body}" >/dev/null; then
   echo "ERROR: Prometheus endpoint missing jvm_memory_used_bytes" >&2
   exit 1
 fi
@@ -28,15 +29,16 @@ echo "Prometheus metrics OK"
 
 # Login page renders with security headers
 login_headers="$(curl -fsSI "${BASE_URL}/login")"
-if ! echo "${login_headers}" | grep -qi "X-Content-Type-Options: nosniff"; then
+if ! grep -Fi "X-Content-Type-Options: nosniff" <<< "${login_headers}" >/dev/null; then
   echo "ERROR: Missing X-Content-Type-Options header" >&2
   exit 1
 fi
-if ! echo "${login_headers}" | grep -qi "X-Frame-Options: DENY"; then
+if ! grep -Fi "X-Frame-Options: DENY" <<< "${login_headers}" >/dev/null; then
   echo "ERROR: Missing X-Frame-Options header" >&2
   exit 1
 fi
-if ! curl -fsS "${BASE_URL}/login" | grep -q "ExamForge"; then
+login_body="$(curl -fsS "${BASE_URL}/login")"
+if ! grep -F "ExamForge" <<< "${login_body}" >/dev/null; then
   echo "ERROR: /login page did not contain ExamForge" >&2
   exit 1
 fi
@@ -54,7 +56,7 @@ if [ "${SMOKE_DEMO_CHECK}" = "true" ]; then
   login_json="$(curl -fsS -H 'Content-Type: application/json' \
     -d '{"email":"student1@examforge.local","password":"Demo1234!"}' \
     "${BASE_URL}/api/v1/auth/login")"
-  if ! echo "${login_json}" | grep -q '"accessToken"'; then
+  if ! grep -F '"accessToken"' <<< "${login_json}" >/dev/null; then
     echo "ERROR: Demo login did not return accessToken" >&2
     exit 1
   fi
