@@ -121,6 +121,7 @@ class ResultPublicationIT extends AbstractIntegrationTest {
 
         // Advance past windowEnd, still has PENDING_REVIEW -> RES-04: 409 PENDING_REVIEWS_EXIST
         clock.advance(Duration.ofHours(2));
+        teacherBearer = tokens.bearerFor(teacher.getId(), teacher.getEmail(), Role.TEACHER);
 
         mvc.perform(post("/api/v1/exams/{examId}/results/publish", exam.getId())
                         .header(HttpHeaders.AUTHORIZATION, teacherBearer))

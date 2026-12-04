@@ -18,4 +18,3 @@ public interface StudentResultQuery {
 
     StudentResultDetail getStudentResultDetail(Long attemptId, Long studentId);
 }
-

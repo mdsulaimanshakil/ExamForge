@@ -43,4 +43,3 @@ public class StudentResultController {
         return ResponseEntity.ok(studentResultQuery.getStudentResultDetail(attemptId, user.id()));
     }
 }
-
