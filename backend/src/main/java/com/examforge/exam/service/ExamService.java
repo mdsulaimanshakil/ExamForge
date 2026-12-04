@@ -1,6 +1,11 @@
 package com.examforge.exam.service;
 
+import com.examforge.attempt.AttemptStatus;
+import com.examforge.attempt.ExamAttempt;
 import com.examforge.attempt.ExamAttemptRepository;
+import com.examforge.common.event.AuditEvent;
+import com.examforge.common.event.ExamCancelledEvent;
+import com.examforge.common.event.ExamPublishedEvent;
 import com.examforge.common.exception.BadRequestException;
 import com.examforge.common.exception.CommonErrorCodes;
 import com.examforge.common.exception.ConflictException;
@@ -17,14 +22,18 @@ import com.examforge.exam.ExamRulesRegistry;
 import com.examforge.exam.ExamStatus;
 import com.examforge.exam.MultiSelectScoring;
 import com.examforge.exam.ResultVisibility;
+import com.examforge.exam.dto.ExamDtos.CancelExamRequest;
 import com.examforge.exam.dto.ExamDtos.ExamDetail;
 import com.examforge.exam.dto.ExamDtos.ExamQuestionItem;
 import com.examforge.exam.dto.ExamDtos.ExamQuestionResponse;
 import com.examforge.exam.dto.ExamDtos.ExamQuestionsRequest;
 import com.examforge.exam.dto.ExamDtos.ExamRequest;
 import com.examforge.exam.dto.ExamDtos.ExamSummary;
+import com.examforge.exam.snapshot.QuestionSnapshotFactory;
+import com.examforge.grading.OptionSnapshot;
 import com.examforge.grading.QuestionSnapshot;
 import com.examforge.question.Question;
+import com.examforge.question.QuestionOption;
 import com.examforge.question.QuestionRepository;
 import com.examforge.security.AuthenticatedUser;
 import com.examforge.subject.SubjectRepository;
@@ -34,13 +43,17 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -61,6 +74,8 @@ public class ExamService {
     private final SubjectRepository subjectRepository;
     private final ExamAccessPolicy accessPolicy;
     private final ExamAvailabilityCalculator availabilityCalculator;
+    private final QuestionSnapshotFactory snapshotFactory;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public ExamService(
@@ -71,6 +86,8 @@ public class ExamService {
             SubjectRepository subjectRepository,
             ExamAccessPolicy accessPolicy,
             ExamAvailabilityCalculator availabilityCalculator,
+            QuestionSnapshotFactory snapshotFactory,
+            ApplicationEventPublisher eventPublisher,
             Clock clock) {
         this.examRepository = examRepository;
         this.examQuestionRepository = examQuestionRepository;
@@ -79,6 +96,8 @@ public class ExamService {
         this.subjectRepository = subjectRepository;
         this.accessPolicy = accessPolicy;
         this.availabilityCalculator = availabilityCalculator;
+        this.snapshotFactory = snapshotFactory;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -152,9 +171,16 @@ public class ExamService {
     public ExamDetail update(Long id, ExamRequest request, AuthenticatedUser currentUser) {
         Exam exam = accessPolicy.loadManageable(id, currentUser);
         assertVersion(exam, request.version());
-        if (exam.getStatus() != ExamStatus.DRAFT) {
-            throw new ConflictException(CommonErrorCodes.INVALID_STATE, "Only DRAFT exams can be fully edited.");
-        }
+        return switch (exam.getStatus()) {
+            case DRAFT -> updateDraft(exam, request);
+            case PUBLISHED -> updatePublished(exam, request);
+            case CANCELLED, ARCHIVED ->
+                throw new ConflictException(
+                        CommonErrorCodes.INVALID_STATE, "Cancelled or archived exams cannot be edited.");
+        };
+    }
+
+    private ExamDetail updateDraft(Exam exam, ExamRequest request) {
         validateRules(request);
 
         BigDecimal newPassing =
@@ -171,6 +197,246 @@ public class ExamService {
         exam.touchUpdated(clock.instant());
 
         return toDetail(examRepository.saveAndFlush(exam));
+    }
+
+    private ExamDetail updatePublished(Exam exam, ExamRequest request) {
+        assertPublishedImmutableFieldsUnchanged(exam, request);
+        if (request.windowEnd() != null) {
+            if (request.windowEnd().isBefore(exam.getWindowEnd())) {
+                throw new ConflictException(
+                        CommonErrorCodes.INVALID_STATE,
+                        "Published exam windowEnd can only be extended, not shortened.");
+            }
+            if (request.windowEnd().isAfter(exam.getWindowEnd())) {
+                exam.setWindowEnd(request.windowEnd());
+            }
+        }
+        exam.setDescription(trimToNull(request.description()));
+        exam.setInstructions(trimToNull(request.instructions()));
+        exam.touchUpdated(clock.instant());
+        return toDetail(examRepository.saveAndFlush(exam));
+    }
+
+    private static void assertPublishedImmutableFieldsUnchanged(Exam exam, ExamRequest request) {
+        if (!Objects.equals(exam.getTitle(), request.title().trim())
+                || !Objects.equals(exam.getSubjectId(), request.subjectId())
+                || (request.windowStart() != null && !request.windowStart().equals(exam.getWindowStart()))
+                || (request.durationMinutes() != null
+                        && !request.durationMinutes().equals(exam.getDurationMinutes()))
+                || (request.passingMarks() != null
+                        && scale2(request.passingMarks()).compareTo(exam.getPassingMarks()) != 0)
+                || (request.shuffleQuestions() != null && request.shuffleQuestions() != exam.isShuffleQuestions())
+                || (request.shuffleOptions() != null && request.shuffleOptions() != exam.isShuffleOptions())
+                || (request.negativeMarkingEnabled() != null
+                        && request.negativeMarkingEnabled() != exam.isNegativeMarkingEnabled())
+                || (request.negativeMarkRatio() != null
+                        && request.negativeMarkRatio()
+                                        .setScale(3, RoundingMode.HALF_UP)
+                                        .compareTo(exam.getNegativeMarkRatio())
+                                != 0)
+                || (request.multiSelectScoring() != null
+                        && request.multiSelectScoring() != exam.getMultiSelectScoring())
+                || (request.maxAttempts() != null && request.maxAttempts() != exam.getMaxAttempts())
+                || (request.accessCode() != null
+                        && !Objects.equals(exam.getAccessCode(), trimToNull(request.accessCode())))
+                || (request.resultVisibility() != null && request.resultVisibility() != exam.getResultVisibility())) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE,
+                    "Published exams only allow updating description, instructions, or extending windowEnd.");
+        }
+    }
+
+    @Transactional
+    public ExamDetail publish(Long id, AuthenticatedUser currentUser) {
+        Exam exam = accessPolicy.loadManageable(id, currentUser);
+        if (exam.getStatus() != ExamStatus.DRAFT) {
+            throw new ConflictException(CommonErrorCodes.INVALID_STATE, "Only DRAFT exams can be published.");
+        }
+
+        List<ExamQuestion> examQuestions = examQuestionRepository.findByExamIdOrderByPositionAsc(exam.getId());
+        if (examQuestions.isEmpty()) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE, "Exam must have at least one question before publishing.");
+        }
+
+        Instant now = clock.instant();
+        if (exam.getWindowStart() == null || exam.getWindowEnd() == null || exam.getDurationMinutes() == null) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE,
+                    "windowStart, windowEnd, and durationMinutes must be set before publishing.");
+        }
+        if (!exam.getWindowEnd().isAfter(exam.getWindowStart())) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE, "windowEnd must be strictly after windowStart.");
+        }
+        if (!exam.getWindowStart().isAfter(now)) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE, "Exam windowStart must be in the future before publishing.");
+        }
+        long windowMinutes = ChronoUnit.MINUTES.between(exam.getWindowStart(), exam.getWindowEnd());
+        if (exam.getDurationMinutes() > windowMinutes) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE,
+                    "durationMinutes (" + exam.getDurationMinutes() + ") cannot exceed exam window (" + windowMinutes
+                            + " minutes).");
+        }
+
+        BigDecimal totalMarks = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        for (ExamQuestion eq : examQuestions) {
+            Question source = questionRepository
+                    .findByIdAndDeletedAtIsNull(eq.getQuestionId())
+                    .orElseThrow(() -> new ConflictException(
+                            CommonErrorCodes.INVALID_STATE,
+                            "Assigned question " + eq.getQuestionId() + " no longer exists."));
+            eq.setSnapshot(snapshotFactory.createFrom(source));
+            totalMarks = totalMarks.add(scale2(eq.getMarks()));
+        }
+
+        if (exam.getPassingMarks().compareTo(totalMarks) > 0) {
+            throw BadRequestException.validation("passingMarks", "passingMarks cannot exceed totalMarks");
+        }
+
+        examQuestionRepository.saveAll(examQuestions);
+        exam.setTotalMarks(totalMarks);
+        exam.setStatus(ExamStatus.PUBLISHED);
+        exam.setPublishedAt(now);
+        exam.touchUpdated(now);
+        Exam saved = examRepository.saveAndFlush(exam);
+
+        eventPublisher.publishEvent(new ExamPublishedEvent(
+                saved.getId(), saved.getTitle(), saved.getWindowStart(), saved.getWindowEnd(), currentUser.id()));
+        eventPublisher.publishEvent(new AuditEvent(
+                currentUser.id(),
+                "EXAM_PUBLISHED",
+                "EXAM",
+                String.valueOf(saved.getId()),
+                Map.of("title", saved.getTitle(), "questionCount", examQuestions.size())));
+        return toDetail(saved);
+    }
+
+    @Transactional
+    public ExamDetail cancel(Long id, CancelExamRequest request, AuthenticatedUser currentUser) {
+        Exam exam = accessPolicy.loadManageable(id, currentUser);
+        Instant now = clock.instant();
+        if (exam.getStatus() != ExamStatus.PUBLISHED
+                || exam.getWindowEnd() == null
+                || !now.isBefore(exam.getWindowEnd())) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE, "Only PUBLISHED exams before windowEnd can be cancelled.");
+        }
+
+        List<ExamAttempt> inProgress = examAttemptRepository.findAll((root, query, cb) -> cb.and(
+                cb.equal(root.get("examId"), exam.getId()), cb.equal(root.get("status"), AttemptStatus.IN_PROGRESS)));
+        for (ExamAttempt attempt : inProgress) {
+            attempt.setStatus(AttemptStatus.VOIDED);
+        }
+        if (!inProgress.isEmpty()) {
+            examAttemptRepository.saveAll(inProgress);
+        }
+
+        exam.setStatus(ExamStatus.CANCELLED);
+        exam.setCancelledAt(now);
+        exam.touchUpdated(now);
+        Exam saved = examRepository.saveAndFlush(exam);
+
+        String reason = request != null ? trimToNull(request.reason()) : null;
+        eventPublisher.publishEvent(new ExamCancelledEvent(saved.getId(), saved.getTitle(), currentUser.id(), reason));
+        eventPublisher.publishEvent(new AuditEvent(
+                currentUser.id(),
+                "EXAM_CANCELLED",
+                "EXAM",
+                String.valueOf(saved.getId()),
+                Map.of("reason", reason != null ? reason : "", "voidedAttempts", inProgress.size())));
+        return toDetail(saved);
+    }
+
+    @Transactional
+    public ExamDetail archive(Long id, AuthenticatedUser currentUser) {
+        Exam exam = accessPolicy.loadManageable(id, currentUser);
+        Instant now = clock.instant();
+        boolean canArchive = switch (exam.getStatus()) {
+            case PUBLISHED -> exam.getWindowEnd() != null && !now.isBefore(exam.getWindowEnd());
+            case CANCELLED -> true;
+            case DRAFT, ARCHIVED -> false;
+        };
+        if (!canArchive) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE,
+                    "Exam can only be archived after windowEnd (when PUBLISHED) or when CANCELLED.");
+        }
+
+        exam.setStatus(ExamStatus.ARCHIVED);
+        exam.setArchivedAt(now);
+        exam.touchUpdated(now);
+        Exam saved = examRepository.saveAndFlush(exam);
+
+        eventPublisher.publishEvent(new AuditEvent(
+                currentUser.id(),
+                "EXAM_ARCHIVED",
+                "EXAM",
+                String.valueOf(saved.getId()),
+                Map.of("title", saved.getTitle())));
+        return toDetail(saved);
+    }
+
+    @Transactional
+    public ExamDetail duplicate(Long id, AuthenticatedUser currentUser) {
+        Exam source = accessPolicy.loadManageable(id, currentUser);
+        String copyTitle = "Copy of " + source.getTitle();
+        if (copyTitle.length() > 200) {
+            copyTitle = copyTitle.substring(0, 200);
+        }
+
+        Exam copy = new Exam(
+                copyTitle, source.getDescription(), source.getInstructions(), source.getSubjectId(), currentUser.id());
+        copy.setWindowStart(source.getWindowStart());
+        copy.setWindowEnd(source.getWindowEnd());
+        copy.setDurationMinutes(source.getDurationMinutes());
+        copy.setTotalMarks(source.getTotalMarks());
+        copy.setPassingMarks(source.getPassingMarks());
+        copy.setShuffleQuestions(source.isShuffleQuestions());
+        copy.setShuffleOptions(source.isShuffleOptions());
+        copy.setNegativeMarkingEnabled(source.isNegativeMarkingEnabled());
+        copy.setNegativeMarkRatio(source.getNegativeMarkRatio());
+        copy.setMultiSelectScoring(source.getMultiSelectScoring());
+        copy.setMaxAttempts(source.getMaxAttempts());
+        copy.setAccessCode(source.getAccessCode());
+        copy.setResultVisibility(source.getResultVisibility());
+        copy.touchCreated(clock.instant());
+        Exam saved = examRepository.saveAndFlush(copy);
+
+        List<ExamQuestion> sourceQuestions = examQuestionRepository.findByExamIdOrderByPositionAsc(source.getId());
+        if (!sourceQuestions.isEmpty()) {
+            List<ExamQuestion> copiedQuestions = sourceQuestions.stream()
+                    .map(eq -> new ExamQuestion(saved, eq.getQuestionId(), eq.getPosition(), eq.getMarks(), null))
+                    .toList();
+            examQuestionRepository.saveAll(copiedQuestions);
+        }
+        return toDetail(saved);
+    }
+
+    @Transactional
+    public void softDelete(Long id, AuthenticatedUser currentUser) {
+        Exam exam = accessPolicy.loadManageable(id, currentUser);
+        if (exam.getStatus() == ExamStatus.PUBLISHED) {
+            throw new ConflictException(
+                    CommonErrorCodes.INVALID_STATE, "Published exams cannot be deleted. Cancel or archive first.");
+        }
+        Instant now = clock.instant();
+        exam.setDeletedAt(now);
+        exam.touchUpdated(now);
+        examRepository.saveAndFlush(exam);
+
+        eventPublisher.publishEvent(new AuditEvent(
+                currentUser.id(),
+                "EXAM_DELETED",
+                "EXAM",
+                String.valueOf(exam.getId()),
+                Map.of(
+                        "title",
+                        exam.getTitle(),
+                        "previousStatus",
+                        exam.getStatus().name())));
     }
 
     @Transactional
@@ -326,9 +592,16 @@ public class ExamService {
                         eq.getMarks(),
                         snap.type(),
                         snap.difficulty(),
-                        snap.stem()));
+                        snap.stem(),
+                        snap.options() != null ? snap.options() : List.of()));
             } else {
                 Question src = questionRepository.findById(eq.getQuestionId()).orElse(null);
+                List<OptionSnapshot> opts = src != null
+                        ? src.getOptions().stream()
+                                .sorted(Comparator.comparingInt(QuestionOption::getPosition))
+                                .map(o -> new OptionSnapshot(o.getId(), o.getContent(), o.isCorrect()))
+                                .toList()
+                        : List.of();
                 questions.add(new ExamQuestionResponse(
                         eq.getId(),
                         eq.getQuestionId(),
@@ -336,7 +609,8 @@ public class ExamService {
                         eq.getMarks(),
                         src != null ? src.getType() : null,
                         src != null ? src.getDifficulty() : null,
-                        src != null ? src.getStem() : null));
+                        src != null ? src.getStem() : null,
+                        opts));
             }
         }
         return new ExamDetail(

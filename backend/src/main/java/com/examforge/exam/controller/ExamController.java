@@ -3,6 +3,7 @@ package com.examforge.exam.controller;
 import com.examforge.common.web.PageResponse;
 import com.examforge.exam.ExamAvailability;
 import com.examforge.exam.ExamStatus;
+import com.examforge.exam.dto.ExamDtos.CancelExamRequest;
 import com.examforge.exam.dto.ExamDtos.ExamDetail;
 import com.examforge.exam.dto.ExamDtos.ExamQuestionsRequest;
 import com.examforge.exam.dto.ExamDtos.ExamRequest;
@@ -15,6 +16,7 @@ import java.net.URI;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -73,5 +75,35 @@ public class ExamController {
             @Valid @RequestBody ExamQuestionsRequest request,
             @CurrentUser AuthenticatedUser currentUser) {
         return ResponseEntity.ok(examService.replaceQuestions(id, request, currentUser));
+    }
+
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<ExamDetail> publish(@PathVariable Long id, @CurrentUser AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(examService.publish(id, currentUser));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<ExamDetail> cancel(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) CancelExamRequest request,
+            @CurrentUser AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(examService.cancel(id, request, currentUser));
+    }
+
+    @PostMapping("/{id}/archive")
+    public ResponseEntity<ExamDetail> archive(@PathVariable Long id, @CurrentUser AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(examService.archive(id, currentUser));
+    }
+
+    @PostMapping("/{id}/duplicate")
+    public ResponseEntity<ExamDetail> duplicate(@PathVariable Long id, @CurrentUser AuthenticatedUser currentUser) {
+        ExamDetail copy = examService.duplicate(id, currentUser);
+        return ResponseEntity.created(URI.create("/api/v1/exams/" + copy.id())).body(copy);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> softDelete(@PathVariable Long id, @CurrentUser AuthenticatedUser currentUser) {
+        examService.softDelete(id, currentUser);
+        return ResponseEntity.noContent().build();
     }
 }
