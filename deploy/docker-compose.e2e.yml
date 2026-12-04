@@ -1,0 +1,53 @@
+name: examforge-e2e
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-examforge}
+      POSTGRES_USER: ${POSTGRES_USER:-examforge}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-e2e_test_password}
+      TZ: UTC
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-examforge} -d $${POSTGRES_DB:-examforge}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - e2e_net
+
+  app:
+    build:
+      context: ../backend
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,demo
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-examforge}
+      DB_USERNAME: ${POSTGRES_USER:-examforge}
+      DB_PASSWORD: ${DB_PASSWORD:-e2e_test_password}
+      JWT_SECRET: ${JWT_SECRET:-examforge-e2e-only-jwt-secret-key-at-least-32-bytes-long}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@examforge.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-E2eAdmin123!}
+      COOKIE_SECURE: "false"
+      CORS_ALLOWED_ORIGINS: http://localhost:8080
+      SWAGGER_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /api/actuator/health/readiness HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"\\\"UP\\\"\" <&3'",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    networks:
+      - e2e_net
+
+networks:
+  e2e_net:
+    driver: bridge
