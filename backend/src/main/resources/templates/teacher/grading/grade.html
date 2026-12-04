@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Manual Grading', 'teacher-exams', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(${review.examTitle}, ${review.studentName + (review.studentCode != null ? ' (' + review.studentCode + ')' : '') + ' · Attempt #' + review.attemptNumber}, ~{::gradeHeaderActions})}"></div>
+  <div th:remove="all">
+    <div th:fragment="gradeHeaderActions" class="flex flex-wrap items-center gap-3">
+      <span th:replace="~{fragments/components :: statusBadge(${review.gradingStatus})}"></span>
+      <span class="font-mono text-sm font-semibold tabular-nums text-foreground"
+            th:text="${(review.score != null ? review.score : '—') + ' / ' + review.totalMarks + ' marks'}">— / 10.00 marks</span>
+      <a th:href="@{/teacher/exams/{id}/submissions(id=${review.examId})}" class="ef-btn-outline">Back to submissions</a>
+    </div>
+  </div>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left Column: Question Index -->
+    <aside class="ef-card lg:col-span-3 p-4 space-y-4 h-fit lg:sticky lg:top-20">
+      <div class="flex items-center justify-between border-b border-border pb-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Question index</h2>
+        <span class="font-mono text-xs text-muted-foreground" th:text="${#lists.size(review.answers)} + ' total'">0 total</span>
+      </div>
+
+      <ul class="space-y-1.5 text-sm">
+        <li th:each="item : ${review.answers}">
+          <a th:href="'#q-' + ${item.examQuestionId}"
+             class="flex items-center justify-between rounded-lg px-2.5 py-1.5 hover:bg-muted transition-colors">
+            <span class="font-mono text-xs font-medium text-foreground" th:text="'Q' + ${item.position} + ' · ' + ${item.type}">Q1</span>
+            <span th:with="o=${item.outcome != null ? item.outcome.name() : 'UNANSWERED'}"
+                  th:class="'ef-badge text-[11px] ' + (${o == 'CORRECT'} ? 'ef-badge-finalized' :
+                    (${o == 'PARTIAL'} ? 'ef-badge-published' :
+                    (${o == 'INCORRECT'} ? 'ef-badge-cancelled' :
+                    (${o == 'PENDING'} ? 'ef-badge-pending-review' : 'ef-badge-draft'))))"
+                  th:text="${o}">PENDING</span>
+          </a>
+        </li>
+      </ul>
+
+      <p class="border-t border-border pt-3 text-xs text-muted-foreground">
+        Shortcuts: press <kbd class="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">J</kbd> /
+        <kbd class="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">K</kbd> to jump between short answers.
+      </p>
+    </aside>
+
+    <!-- Main Column: Short-Answer Grading Form + Auto-Graded Summary -->
+    <div class="lg:col-span-9 space-y-6">
+      <form id="ef-grade-form"
+            th:action="@{/teacher/attempts/{id}/grade(id=${review.attemptId})}"
+            th:object="${gradingForm}"
+            method="post"
+            class="space-y-5">
+
+        <div th:if="${#lists.isEmpty(shortAnswerItems)}" class="ef-card p-6 text-sm text-muted-foreground">
+          This attempt has no short-answer questions requiring manual grading. You may still add an overall teacher comment or finalize below.
+        </div>
+
+        <!-- Short-Answer Cards -->
+        <article th:each="item, iter : ${shortAnswerItems}"
+                 th:id="'q-' + ${item.examQuestionId}"
+                 data-ef-short-card
+                 class="ef-card p-5 space-y-4 transition-shadow">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-sm font-semibold text-foreground" th:text="'Question ' + ${item.position}">Question 1</span>
+              <span class="ef-badge ef-badge-draft font-mono" th:text="${item.maxMarks} + ' max marks'">5.00 max marks</span>
+            </div>
+            <span th:with="o=${item.outcome != null ? item.outcome.name() : 'UNANSWERED'}"
+                  th:class="'ef-badge ' + (${o == 'CORRECT'} ? 'ef-badge-finalized' :
+                    (${o == 'PARTIAL'} ? 'ef-badge-published' :
+                    (${o == 'INCORRECT'} ? 'ef-badge-cancelled' :
+                    (${o == 'PENDING'} ? 'ef-badge-pending-review' : 'ef-badge-draft'))))"
+                  th:text="${o}">PENDING</span>
+          </div>
+
+          <!-- Rendered Question Stem -->
+          <div class="prose prose-sm max-w-none text-foreground" th:utext="${renderedStems[item.examQuestionId]}">Question prompt</div>
+
+          <!-- Side-by-Side Student Answer vs Reference Answer -->
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="rounded-lg border border-border bg-muted/40 p-3.5 space-y-1.5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Student response</p>
+              <p th:if="${!#strings.isEmpty(formattedAnswers[item.examQuestionId])}"
+                 class="text-sm text-foreground whitespace-pre-wrap"
+                 th:text="${formattedAnswers[item.examQuestionId]}">Student answer text</p>
+              <p th:if="${#strings.isEmpty(formattedAnswers[item.examQuestionId])}"
+                 class="text-sm italic text-muted-foreground">No answer submitted (auto-scored 0.00)</p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-muted/20 p-3.5 space-y-1.5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reference answer / rubric</p>
+              <div th:if="${!#strings.isEmpty(renderedRefAnswers[item.examQuestionId])}"
+                   class="text-sm text-foreground prose prose-sm max-w-none"
+                   th:utext="${renderedRefAnswers[item.examQuestionId]}">Reference answer</div>
+              <p th:if="${#strings.isEmpty(renderedRefAnswers[item.examQuestionId])}"
+                 class="text-sm italic text-muted-foreground">No reference answer provided.</p>
+            </div>
+          </div>
+
+          <!-- Marks Stepper & Per-Answer Feedback -->
+          <div class="grid gap-4 md:grid-cols-12 items-start pt-1" data-ef-marks-group>
+            <input type="hidden" th:field="*{grades[__${iter.index}__].examQuestionId}" />
+
+            <div class="md:col-span-5 space-y-1.5">
+              <label th:for="'marks-' + ${item.examQuestionId}" class="block text-xs font-medium text-foreground">
+                Awarded marks (0 – <span class="font-mono" th:text="${item.maxMarks}">5.00</span>)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-ef-step="-0.25" class="ef-btn-outline px-2.5 py-2 font-mono text-sm" aria-label="Decrease marks by 0.25">−</button>
+                <input th:id="'marks-' + ${item.examQuestionId}"
+                       type="number"
+                       step="0.25"
+                       min="0"
+                       th:max="${item.maxMarks}"
+                       th:attr="data-max-marks=${item.maxMarks}"
+                       data-ef-marks-input
+                       th:field="*{grades[__${iter.index}__].awardedMarks}"
+                       class="ef-input font-mono tabular-nums text-center"
+                       placeholder="0.00" />
+                <button type="button" data-ef-step="0.25" class="ef-btn-outline px-2.5 py-2 font-mono text-sm" aria-label="Increase marks by 0.25">+</button>
+              </div>
+              <p data-ef-marks-error class="hidden text-xs text-destructive" role="alert"></p>
+            </div>
+
+            <div class="md:col-span-7 space-y-1.5">
+              <label th:for="'fb-' + ${item.examQuestionId}" class="block text-xs font-medium text-foreground">Feedback for student (optional)</label>
+              <textarea th:id="'fb-' + ${item.examQuestionId}"
+                        rows="2"
+                        th:field="*{grades[__${iter.index}__].feedback}"
+                        class="ef-input"
+                        placeholder="Add rubric feedback..."></textarea>
+            </div>
+          </div>
+        </article>
+
+        <!-- Overall Teacher Comment -->
+        <div class="ef-card p-5 space-y-2">
+          <label for="teacherComment" class="block text-sm font-medium text-foreground">Overall teacher comment</label>
+          <textarea id="teacherComment"
+                    rows="2"
+                    th:field="*{teacherComment}"
+                    class="ef-input"
+                    placeholder="Optional summary comment shown on the student's result..."></textarea>
+        </div>
+
+        <!-- Auto-Graded Items (Collapsible Read-Only) -->
+        <details th:if="${!#lists.isEmpty(autoGradedItems)}" class="ef-card p-5 space-y-3">
+          <summary class="cursor-pointer text-sm font-semibold text-foreground select-none">
+            Auto-graded questions (<span th:text="${#lists.size(autoGradedItems)}">0</span>)
+          </summary>
+          <div class="divide-y divide-border pt-2">
+            <div th:each="auto : ${autoGradedItems}" th:id="'q-' + ${auto.examQuestionId}" class="py-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div class="space-y-1 min-w-0">
+                <p class="text-xs font-mono text-muted-foreground" th:text="'Q' + ${auto.position} + ' · ' + ${auto.type}">Q1 · MCQ</p>
+                <div class="text-sm text-foreground" th:utext="${renderedStems[auto.examQuestionId]}">Stem</div>
+                <p class="text-xs text-muted-foreground">
+                  Answer: <span class="font-medium text-foreground" th:text="${!#strings.isEmpty(formattedAnswers[auto.examQuestionId]) ? formattedAnswers[auto.examQuestionId] : 'Unanswered'}">—</span>
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-sm tabular-nums text-foreground" th:text="${(auto.awardedMarks != null ? auto.awardedMarks : 0) + ' / ' + auto.maxMarks}">1.00 / 1.00</span>
+                <span th:with="o=${auto.outcome != null ? auto.outcome.name() : 'UNANSWERED'}"
+                      th:class="'ef-badge ' + (${o == 'CORRECT'} ? 'ef-badge-finalized' : (${o == 'INCORRECT'} ? 'ef-badge-cancelled' : 'ef-badge-draft'))"
+                      th:text="${o}">CORRECT</span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Sticky Grading Footer -->
+        <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card/95 p-4 backdrop-blur shadow-sm">
+          <p class="text-xs text-muted-foreground">
+            <span th:if="${pendingCount > 0}" class="font-medium text-warning" th:text="${pendingCount + ' short answer(s) still pending review'}">1 pending</span>
+            <span th:if="${pendingCount == 0}" class="font-medium text-success">All short answers reviewed — ready to finalize</span>
+          </p>
+          <div class="flex items-center gap-2">
+            <button id="ef-save-grades-btn" type="submit" class="ef-btn-primary">Save grades</button>
+            <button type="button"
+                    data-ef-finalize-btn
+                    class="ef-btn-secondary">Finalize attempt</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Sibling Finalize Form (submitted via efConfirm) -->
+      <form id="ef-finalize-form"
+            th:action="@{/teacher/attempts/{id}/finalize(id=${review.attemptId})}"
+            method="post"
+            class="hidden">
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/grading.js}" defer></script>
+</section>
+</html>
