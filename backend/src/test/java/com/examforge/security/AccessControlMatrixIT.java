@@ -45,6 +45,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -218,6 +219,21 @@ class AccessControlMatrixIT extends AbstractIntegrationTest {
         saveAnswer(scoreOnlyAttempt, secretMcq.getId(), new AnswerPayload.McqAnswer(21L));
         gradingService.gradeAttempt(scoreOnlyAttempt);
         publishedScoreOnlyAttemptAId = scoreOnlyAttempt.getId();
+    }
+
+    @AfterEach
+    void cleanupInProgressAttempts() {
+        if (liveExam == null) {
+            return;
+        }
+        // Close IN_PROGRESS fixture attempts after each test so the shared DB never exceeds the sweeper's batch size.
+        List<ExamAttempt> remaining = examAttemptRepository.findAll((root, query, cb) -> cb.and(
+                cb.equal(root.get("examId"), liveExam.getId()),
+                cb.equal(root.get("status"), AttemptStatus.IN_PROGRESS)));
+        if (!remaining.isEmpty()) {
+            remaining.forEach(attempt -> attempt.setStatus(AttemptStatus.VOIDED));
+            examAttemptRepository.saveAllAndFlush(remaining);
+        }
     }
 
     @ParameterizedTest(name = "{0} {1} as {2} -> {3}")
