@@ -38,8 +38,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("isAuthenticated()")
 public class NotificationWebController {
 
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
 
     private final NotificationService notificationService;
     private final Clock clock;
@@ -74,8 +73,7 @@ public class NotificationWebController {
             Model model) {
         boolean unreadOnly = "unread".equalsIgnoreCase(filter);
         String activeFilter = unreadOnly ? "unread" : "all";
-        PageResponse<NotificationResponse> page =
-                notificationService.listForUser(user.id(), unreadOnly, pageable);
+        PageResponse<NotificationResponse> page = notificationService.listForUser(user.id(), unreadOnly, pageable);
         long unreadCount = notificationService.unreadCount(user.id()).count();
         Instant now = clock.instant();
         Map<String, List<NotificationItem>> groups = groupByDay(page.content(), now);
@@ -133,14 +131,12 @@ public class NotificationWebController {
         String cleanMsg = message == null ? "" : message.trim();
         boolean badLength = cleanTitle.length() > 200 || cleanMsg.length() > 2000;
         if (cleanTitle.isEmpty() || cleanMsg.isEmpty() || badLength) {
-            redirect.addFlashAttribute(
-                    "errorMessage", "Title (1-200 chars) and message (1-2000 chars) are required.");
+            redirect.addFlashAttribute("errorMessage", "Title (1-200 chars) and message (1-2000 chars) are required.");
             return "redirect:/teacher/exams/" + examId;
         }
         try {
             AnnouncementRequest request = new AnnouncementRequest(cleanTitle, cleanMsg);
-            AnnouncementResponse res =
-                    notificationService.sendExamAnnouncement(examId, request, user);
+            AnnouncementResponse res = notificationService.sendExamAnnouncement(examId, request, user);
             String ok = "Announcement sent to " + res.recipients() + " students.";
             redirect.addFlashAttribute("successMessage", ok);
         } catch (ApiException ex) {
@@ -153,19 +149,16 @@ public class NotificationWebController {
         long unreadCount = notificationService.unreadCount(userId).count();
         String badgeText = unreadCount > 99 ? "99+" : String.valueOf(unreadCount);
         PageRequest topFive = PageRequest.of(0, 5);
-        List<NotificationResponse> raw =
-                notificationService.listForUser(userId, false, topFive).content();
+        List<NotificationResponse> raw = notificationService.listForUser(userId, false, topFive).content();
         Instant now = clock.instant();
-        List<NotificationItem> bellItems =
-                raw.stream().map(n -> toItem(n, now)).toList();
+        List<NotificationItem> bellItems = raw.stream().map(n -> toItem(n, now)).toList();
 
         model.addAttribute("unreadCount", unreadCount);
         model.addAttribute("badgeText", badgeText);
         model.addAttribute("bellItems", bellItems);
     }
 
-    private static Map<String, List<NotificationItem>> groupByDay(
-            List<NotificationResponse> items, Instant now) {
+    private static Map<String, List<NotificationItem>> groupByDay(List<NotificationResponse> items, Instant now) {
         LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
         LocalDate yesterday = today.minusDays(1);
         Map<String, List<NotificationItem>> groups = new LinkedHashMap<>();

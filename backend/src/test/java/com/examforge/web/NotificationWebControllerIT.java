@@ -65,8 +65,7 @@ class NotificationWebControllerIT extends AbstractIntegrationTest {
         subject.touchCreated(clock.instant());
         Long subjectId = subjectRepository.save(subject).getId();
 
-        AuthenticatedUser teacherAuth =
-                new AuthenticatedUser(teacher.getId(), teacher.getEmail(), Role.TEACHER);
+        AuthenticatedUser teacherAuth = new AuthenticatedUser(teacher.getId(), teacher.getEmail(), Role.TEACHER);
         Instant start = clock.instant().plus(Duration.ofHours(3));
         Instant end = start.plus(Duration.ofHours(2));
         ExamDetail exam = examService.create(
@@ -121,9 +120,7 @@ class NotificationWebControllerIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Second Notice")));
 
         // Ownership guard: otherStudent cannot mark student's notification read (404)
-        mvc.perform(post("/notifications/" + firstNoteId + "/read")
-                        .with(csrf())
-                        .cookie(otherCookie))
+        mvc.perform(post("/notifications/" + firstNoteId + "/read").with(csrf()).cookie(otherCookie))
                 .andExpect(status().isNotFound());
 
         // HTMX mark-single read returns updated bell fragment; normal POST redirects
