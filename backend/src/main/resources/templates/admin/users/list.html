@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('User Management', 'admin-users', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(
+      'User Management',
+      'Provision accounts, assign roles, and manage access state',
+      ~{::#new-user-btn})}"></div>
+  <a id="new-user-btn" th:href="@{/admin/users/new}" class="ef-btn-primary text-xs">+ Create user</a>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <!-- Search & Filters -->
+  <form th:action="@{/admin/users}" method="get" class="ef-card p-4 grid gap-3 sm:grid-cols-4">
+    <input name="q" type="search" th:value="${q}" placeholder="Search name, email, or code..." class="ef-input sm:col-span-2" />
+    <select name="role" class="ef-select">
+      <option value="">All roles</option>
+      <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == role}"></option>
+    </select>
+    <div class="flex gap-2">
+      <select name="status" class="ef-select flex-1">
+        <option value="">All statuses</option>
+        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${st == status}"></option>
+      </select>
+      <button type="submit" class="ef-btn-outline">Filter</button>
+    </div>
+  </form>
+
+  <!-- Users Table -->
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Department / Code</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:if="${#lists.isEmpty(page.content)}">
+          <td colspan="5" class="py-8 text-center text-sm text-muted-foreground">No users match your filters.</td>
+        </tr>
+        <tr th:each="u : ${page.content}">
+          <td>
+            <p class="font-medium text-foreground" th:text="${u.fullName}">Name</p>
+            <p class="font-mono text-xs text-muted-foreground" th:text="${u.email}">user@examforge.local</p>
+          </td>
+          <td>
+            <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" class="flex items-center gap-1.5">
+              <select name="role" class="ef-select h-8 text-xs" th:disabled="${u.id == currentAdminId}">
+                <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == u.role}"></option>
+              </select>
+              <button th:unless="${u.id == currentAdminId}" type="submit" class="ef-btn-outline text-xs px-2 py-1">Save</button>
+            </form>
+          </td>
+          <td>
+            <span th:class="${u.status.name() == 'ACTIVE'} ? 'ef-badge ef-badge-live' : 'ef-badge ef-badge-ended'" th:text="${u.status}">ACTIVE</span>
+          </td>
+          <td class="text-xs text-muted-foreground">
+            <span th:text="${u.department != null ? u.department : '-'}">-</span>
+            <span th:if="${u.studentCode != null}" class="ml-1 font-mono" th:text="${'(' + u.studentCode + ')'}"></span>
+          </td>
+          <td class="text-right">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" class="ef-btn-outline text-xs px-2.5 py-1"
+                      th:attr="data-user-id=${u.id},data-user-email=${u.email}"
+                      onclick="var m=document.getElementById('reset-pw-modal');document.getElementById('reset-pw-form').action='/admin/users/'+this.dataset.userId+'/reset-password';document.getElementById('reset-pw-email').textContent=this.dataset.userEmail;m.classList.remove('hidden');">Reset password</button>
+              <form th:if="${u.id != currentAdminId}" th:action="@{/admin/users/{id}/status(id=${u.id})}" method="post">
+                <input type="hidden" name="status" th:value="${u.status.name() == 'ACTIVE' ? 'DISABLED' : 'ACTIVE'}" />
+                <button type="button"
+                        th:class="${u.status.name() == 'ACTIVE'} ? 'ef-btn-ghost text-xs px-2.5 py-1 text-destructive' : 'ef-btn-secondary text-xs px-2.5 py-1'"
+                        th:text="${u.status.name() == 'ACTIVE' ? 'Disable' : 'Activate'}"
+                        onclick="var f=this.form;efConfirm({title:'Update account status?',message:'Disabling immediately revokes active sessions.',confirmLabel:'Confirm',destructive:true,onConfirm:function(){f.submit();}});">Disable</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div th:if="${page.totalPages > 1}" class="flex items-center justify-between text-xs text-muted-foreground">
+    <span>Page <strong class="font-mono text-foreground" th:text="${page.page + 1}">1</strong> of <span class="font-mono" th:text="${page.totalPages}">1</span></span>
+    <div class="flex gap-2">
+      <a th:if="${page.page > 0}" th:href="@{/admin/users(role=${role},status=${status},q=${q},page=${page.page - 1})}" class="ef-btn-outline text-xs px-3 py-1">Previous</a>
+      <a th:if="${page.page + 1 < page.totalPages}" th:href="@{/admin/users(role=${role},status=${status},q=${q},page=${page.page + 1})}" class="ef-btn-outline text-xs px-3 py-1">Next</a>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div id="reset-pw-modal" class="ef-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <form id="reset-pw-form" th:action="@{/admin/users}" method="post" class="ef-card w-full max-w-md p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Reset user password</h2>
+      <p class="text-xs text-muted-foreground">Target: <strong id="reset-pw-email" class="font-mono text-foreground">user</strong>. All active sessions will be revoked.</p>
+      <div>
+        <label for="reset-temp-pw" class="ef-label">Temporary password (min 8 chars)</label>
+        <input id="reset-temp-pw" name="temporaryPassword" type="password" required minlength="8" maxlength="100" class="ef-input" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="ef-btn-secondary" onclick="document.getElementById('reset-pw-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="ef-btn-primary">Reset password</button>
+      </div>
+    </form>
+  </div>
+</section>
+</html>
+

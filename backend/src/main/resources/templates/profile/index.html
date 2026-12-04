@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Profile & Security', 'profile', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(
+      'My Profile',
+      'Manage your display information and account password',
+      ~{::#profile-header-slot})}"></div>
+  <span id="profile-header-slot" class="ef-badge ef-badge-draft font-mono" th:text="${profile.role}">STUDENT</span>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <!-- Account Details -->
+    <form th:action="@{/profile}" method="post" class="ef-card p-6 space-y-4">
+      <h2 class="text-base font-semibold">Profile Details</h2>
+      <div class="grid gap-4">
+        <div>
+          <label class="ef-label">Email</label>
+          <input type="email" disabled class="ef-input opacity-70" th:value="${profile.email}" />
+        </div>
+        <div>
+          <label for="prof-name" class="ef-label">Full name</label>
+          <input id="prof-name" name="fullName" type="text" required maxlength="120" class="ef-input" th:value="${profile.fullName}" />
+        </div>
+        <div>
+          <label for="prof-dept" class="ef-label">Department</label>
+          <input id="prof-dept" name="department" type="text" maxlength="120" class="ef-input" th:value="${profile.department}" />
+        </div>
+        <div>
+          <label for="prof-code" class="ef-label">Student / Staff Code</label>
+          <input id="prof-code" name="studentCode" type="text" maxlength="40" class="ef-input font-mono" th:value="${profile.studentCode}" />
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="ef-btn-primary">Save profile</button>
+      </div>
+    </form>
+
+    <!-- Change Password -->
+    <form th:action="@{/profile/change-password}" method="post" class="ef-card p-6 space-y-4">
+      <h2 class="text-base font-semibold">Change Password</h2>
+      <p class="text-xs text-muted-foreground">Changing your password revokes all other active login sessions.</p>
+      <div class="grid gap-4">
+        <div>
+          <label for="cur-pw" class="ef-label">Current password</label>
+          <input id="cur-pw" name="currentPassword" type="password" required class="ef-input" />
+        </div>
+        <div>
+          <label for="new-pw" class="ef-label">New password (min 8 characters)</label>
+          <input id="new-pw" name="newPassword" type="password" required minlength="8" maxlength="100" class="ef-input" />
+        </div>
+        <div>
+          <label for="cnf-pw" class="ef-label">Confirm new password</label>
+          <input id="cnf-pw" name="confirmPassword" type="password" required minlength="8" maxlength="100" class="ef-input" />
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="ef-btn-secondary">Update password</button>
+      </div>
+    </form>
+  </div>
+</section>
+</html>
+
