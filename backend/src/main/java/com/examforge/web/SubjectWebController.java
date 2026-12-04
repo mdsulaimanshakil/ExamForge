@@ -107,12 +107,7 @@ public class SubjectWebController {
             Model model,
             RedirectAttributes redirect) {
         return handleTopicMutation(
-                id,
-                hx,
-                model,
-                redirect,
-                () -> taxonomyService.createTopic(id, new TopicRequest(name)),
-                "Topic added.");
+                id, hx, model, redirect, () -> taxonomyService.createTopic(id, new TopicRequest(name)), "Topic added.");
     }
 
     @PostMapping("/{subjectId}/topics/{topicId}/update")
@@ -140,21 +135,11 @@ public class SubjectWebController {
             Model model,
             RedirectAttributes redirect) {
         return handleTopicMutation(
-                subjectId,
-                hx,
-                model,
-                redirect,
-                () -> taxonomyService.deleteTopic(topicId),
-                "Topic deleted.");
+                subjectId, hx, model, redirect, () -> taxonomyService.deleteTopic(topicId), "Topic deleted.");
     }
 
     private String handleTopicMutation(
-            Long subjectId,
-            String hx,
-            Model model,
-            RedirectAttributes redirect,
-            Runnable action,
-            String okMessage) {
+            Long subjectId, String hx, Model model, RedirectAttributes redirect, Runnable action, String okMessage) {
         String error = null;
         try {
             action.run();

@@ -132,8 +132,7 @@ public class TaxonomyService {
         String name = normalizeRequired(request.name(), "Topic name");
         if (topicRepository.findBySubjectIdAndNameIgnoreCase(subjectId, name).isPresent()) {
             throw new ConflictException(
-                    CommonErrorCodes.DUPLICATE_RESOURCE,
-                    "Topic '" + name + "' already exists for this subject.");
+                    CommonErrorCodes.DUPLICATE_RESOURCE, "Topic '" + name + "' already exists for this subject.");
         }
         Topic saved = topicRepository.save(new Topic(subjectId, name, clock.instant()));
         return toTopicResponse(saved);
@@ -179,9 +178,8 @@ public class TaxonomyService {
     @Transactional
     public TagResponse upsertTag(TagRequest request) {
         String normalized = normalizeRequired(request.name(), "Tag name").toLowerCase(Locale.ROOT);
-        Tag tag = tagRepository
-                .findByNameIgnoreCase(normalized)
-                .orElseGet(() -> tagRepository.save(new Tag(normalized)));
+        Tag tag =
+                tagRepository.findByNameIgnoreCase(normalized).orElseGet(() -> tagRepository.save(new Tag(normalized)));
         return new TagResponse(tag.getId(), tag.getName());
     }
 
@@ -192,9 +190,7 @@ public class TaxonomyService {
     }
 
     private Topic requireTopic(Long id) {
-        return topicRepository
-                .findById(id)
-                .orElseThrow(() -> new NotFoundException("Topic " + id + " was not found."));
+        return topicRepository.findById(id).orElseThrow(() -> new NotFoundException("Topic " + id + " was not found."));
     }
 
     private SubjectResponse toSubjectResponse(Subject s) {
