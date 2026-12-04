@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Create User', 'admin-users', ~{::section})}">
+<section class="max-w-2xl space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(
+      'Create User',
+      'Provision a new student, teacher, or administrator account',
+      ~{::#back-users-btn})}"></div>
+  <a id="back-users-btn" th:href="@{/admin/users}" class="ef-btn-outline text-xs">&larr; All users</a>
+
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <form th:action="@{/admin/users}" method="post" class="ef-card p-6 space-y-4">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        <label for="user-fullname" class="ef-label">Full name</label>
+        <input id="user-fullname" name="fullName" type="text" required maxlength="120" class="ef-input" placeholder="e.g. Dr. Nadia Rahman" />
+      </div>
+      <div>
+        <label for="user-email" class="ef-label">Email address</label>
+        <input id="user-email" name="email" type="email" required maxlength="255" class="ef-input" placeholder="name@examforge.local" />
+      </div>
+      <div>
+        <label for="user-role" class="ef-label">Role</label>
+        <select id="user-role" name="role" class="ef-select">
+          <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == defaultRole}"></option>
+        </select>
+      </div>
+      <div>
+        <label for="user-pw" class="ef-label">Temporary password (min 8 chars)</label>
+        <input id="user-pw" name="temporaryPassword" type="password" required minlength="8" maxlength="100" class="ef-input" />
+      </div>
+      <div>
+        <label for="user-dept" class="ef-label">Department (optional)</label>
+        <input id="user-dept" name="department" type="text" maxlength="120" class="ef-input" placeholder="Computer Science" />
+      </div>
+      <div class="sm:col-span-2">
+        <label for="user-code" class="ef-label">Student / ID code (optional)</label>
+        <input id="user-code" name="studentCode" type="text" maxlength="40" class="ef-input font-mono" placeholder="2022-1-60-001" />
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <a th:href="@{/admin/users}" class="ef-btn-secondary">Cancel</a>
+      <button type="submit" class="ef-btn-primary">Create user</button>
+    </div>
+  </form>
+</section>
+</html>
+
