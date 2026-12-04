@@ -198,11 +198,26 @@ class ExamPublishAndLifecycleIT extends AbstractIntegrationTest {
                         .count())
                 .isEqualTo(1);
 
-        // QB-12: Mutate source MCQ stem & option after publish -> exam detail still returns frozen snapshot
-        Question mutated = questionRepository.findById(mcq.getId()).orElseThrow();
-        mutated.setStem("MUTATED STEM");
-        mutated.getOptions().get(0).setContent("MUTATED OPTION");
-        questionRepository.saveAndFlush(mutated);
+        // QB-12: Mutate source MCQ stem & option via Question Bank API after publish -> exam detail keeps snapshot
+        mvc.perform(put("/api/v1/questions/{id}", mcq.getId())
+                        .header(HttpHeaders.AUTHORIZATION, tokens.teacher(teacher.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "type": "MCQ",
+                                  "subjectId": %d,
+                                  "difficulty": "MEDIUM",
+                                  "stem": "MUTATED STEM",
+                                  "defaultMarks": 2.00,
+                                  "options": [
+                                    {"content": "MUTATED OPTION", "correct": true},
+                                    {"content": "Original B", "correct": false}
+                                  ],
+                                  "version": %d
+                                }
+                                """.formatted(subject.getId(), mcq.getVersion())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stem").value("MUTATED STEM"));
 
         mvc.perform(get("/api/v1/exams/{id}", examId)
                         .header(HttpHeaders.AUTHORIZATION, tokens.teacher(teacher.getId())))
