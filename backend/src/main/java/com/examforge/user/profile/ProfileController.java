@@ -56,8 +56,7 @@ public class ProfileController {
             @CurrentUser AuthenticatedUser user,
             HttpServletRequest httpRequest) {
         String rawRefresh = extractRefreshCookie(httpRequest);
-        profileService.changePassword(
-                user.id(), request.currentPassword(), request.newPassword(), rawRefresh);
+        profileService.changePassword(user.id(), request.currentPassword(), request.newPassword(), rawRefresh);
         return ResponseEntity.noContent().build();
     }
 
@@ -75,4 +74,3 @@ public class ProfileController {
         return null;
     }
 }
-

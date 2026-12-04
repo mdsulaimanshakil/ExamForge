@@ -64,8 +64,7 @@ public class ProfileService {
     }
 
     @Transactional
-    public void changePassword(
-            Long currentUserId, String currentPassword, String newPassword, String rawRefreshToken) {
+    public void changePassword(Long currentUserId, String currentPassword, String newPassword, String rawRefreshToken) {
         User user = findUser(currentUserId);
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadRequestException("INVALID_CURRENT_PASSWORD", "Current password is incorrect.");
@@ -106,10 +105,8 @@ public class ProfileService {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             return null;
         }
-        return refreshTokenRepository
-                .findByTokenHash(sha256Hex(rawRefreshToken))
-                .map(RefreshToken::getFamilyId)
-                .orElse(null);
+        String hash = sha256Hex(rawRefreshToken);
+        return refreshTokenRepository.findByTokenHash(hash).map(RefreshToken::getFamilyId).orElse(null);
     }
 
     private static String sha256Hex(String value) {

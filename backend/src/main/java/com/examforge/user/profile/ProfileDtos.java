@@ -48,4 +48,3 @@ public final class ProfileDtos {
             @NotBlank String currentPassword,
             @NotBlank @Size(min = 8, max = 100) String newPassword) {}
 }
-

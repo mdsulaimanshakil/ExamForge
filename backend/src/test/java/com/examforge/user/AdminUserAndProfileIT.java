@@ -58,9 +58,8 @@ class AdminUserAndProfileIT extends AbstractIntegrationTest {
 
         // USR-01: admin creates a teacher via API (201), duplicate email -> 409
         String createdEmail = "newteacher-" + UUID.randomUUID() + "@examforge.local";
-        String createBody = "{\"email\":\""
-                + createdEmail
-                + "\",\"fullName\":\"Dr. Karim\",\"role\":\"TEACHER\",\"temporaryPassword\":\"InitPass123\"}";
+        String suffix = "\",\"fullName\":\"Dr. Karim\",\"role\":\"TEACHER\",\"temporaryPassword\":\"InitPass123\"}";
+        String createBody = "{\"email\":\"" + createdEmail + suffix;
         mvc.perform(post("/api/v1/admin/users")
                         .cookie(adminCookie)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -223,14 +222,9 @@ class AdminUserAndProfileIT extends AbstractIntegrationTest {
 
     private User saveUser(Role role, String rawPassword) {
         String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@examforge.local";
-        User user = new User(
-                email,
-                passwordEncoder.encode(rawPassword),
-                role.name() + " User",
-                role,
-                UserStatus.ACTIVE,
-                null,
-                null);
+        String hash = passwordEncoder.encode(rawPassword);
+        String name = role.name() + " User";
+        User user = new User(email, hash, name, role, UserStatus.ACTIVE, null, null);
         user.touchCreated(clock.instant());
         return userRepository.save(user);
     }

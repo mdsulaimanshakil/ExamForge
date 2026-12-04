@@ -71,7 +71,13 @@ public class AdminUserWebController {
             RedirectAttributes redirect) {
         try {
             CreateUserRequest req = new CreateUserRequest(
-                    email, fullName, role, temporaryPassword, null, studentCode, department);
+                    email,
+                    fullName,
+                    role,
+                    temporaryPassword,
+                    null,
+                    studentCode,
+                    department);
             AdminUserSummary created = adminUserService.createUser(req, actor.id());
             redirect.addFlashAttribute("successMessage", "Created user " + created.email() + ".");
             return "redirect:/admin/users";
@@ -126,4 +132,3 @@ public class AdminUserWebController {
         return "redirect:/admin/users";
     }
 }
-

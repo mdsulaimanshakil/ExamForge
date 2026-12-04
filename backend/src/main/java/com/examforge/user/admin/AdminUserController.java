@@ -49,7 +49,8 @@ public class AdminUserController {
     public ResponseEntity<AdminUserSummary> create(
             @Valid @RequestBody CreateUserRequest request, @CurrentUser AuthenticatedUser actor) {
         AdminUserSummary created = adminUserService.createUser(request, actor.id());
-        return ResponseEntity.created(URI.create("/api/v1/admin/users/" + created.id())).body(created);
+        return ResponseEntity.created(URI.create("/api/v1/admin/users/" + created.id()))
+                .body(created);
     }
 
     @PatchMapping("/{id}/role")
@@ -77,4 +78,3 @@ public class AdminUserController {
         return ResponseEntity.noContent().build();
     }
 }
-
