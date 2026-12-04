@@ -1,0 +1,5 @@
+# Demo profile: appends repeatable demo seed SQL files (db/seed/R__seed_*.sql).
+# Never enable in production unless running a public demo instance.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
