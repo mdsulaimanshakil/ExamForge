@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Exams', 'teacher-exams', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('Exams', 'Create, schedule, publish, and monitor your examinations.', ~{::#new-exam-btn})}"></div>
+  <a id="new-exam-btn" th:href="@{/teacher/exams/new}" class="ef-btn-primary">New exam</a>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <!-- Tabs -->
+  <div class="flex flex-wrap items-center gap-1 border-b border-border pb-2">
+    <a th:each="t : ${ {'ALL','DRAFT','UPCOMING','LIVE','ENDED','ARCHIVED'} }"
+       th:href="@{/teacher/exams(tab=${t},subjectId=${subjectId},q=${q})}"
+       th:text="${#strings.capitalize(#strings.toLowerCase(t))}"
+       th:class="${tab == t} ? 'rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary' : 'rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted'">All</a>
+  </div>
+
+  <!-- Filters -->
+  <form th:action="@{/teacher/exams}" method="get" class="ef-card p-4 flex flex-wrap items-center gap-3">
+    <input type="hidden" name="tab" th:value="${tab}" />
+    <input name="q" th:value="${q}" placeholder="Search exam title..." class="ef-input flex-1 min-w-[200px]" />
+    <select name="subjectId" class="ef-input w-auto min-w-[180px]">
+      <option value="">All subjects</option>
+      <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' · ' + s.name}" th:selected="${subjectId == s.id}"></option>
+    </select>
+    <button type="submit" class="ef-btn-secondary">Filter</button>
+    <a th:href="@{/teacher/exams(tab=${tab})}" class="ef-btn-ghost">Reset</a>
+  </form>
+
+  <div th:if="${#lists.isEmpty(page.content)}"
+       th:replace="~{fragments/components :: emptyState('No exams found', 'Create a new exam draft or switch status tabs.', '/teacher/exams/new', 'New exam')}">
+  </div>
+
+  <div th:unless="${#lists.isEmpty(page.content)}" class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Subject</th>
+          <th>Status</th>
+          <th>Window</th>
+          <th>Duration</th>
+          <th>Qs / Marks</th>
+          <th>Attempts</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="e : ${page.content}"
+            th:with="badgeState=${e.status.name() == 'PUBLISHED' and e.availability != null ? e.availability.name() : e.status.name()}">
+          <td>
+            <a th:href="@{/teacher/exams/{id}(id=${e.id})}" class="font-medium text-foreground hover:text-primary" th:text="${e.title}">Exam</a>
+          </td>
+          <td class="font-mono text-xs text-muted-foreground" th:text="${subjectCodes[e.subjectId] ?: e.subjectId}">CS201</td>
+          <td><span th:replace="~{fragments/components :: statusBadge(${badgeState})}"></span></td>
+          <td class="text-xs font-mono text-muted-foreground">
+            <span th:if="${e.windowStart != null}" th:text="${#temporals.format(e.windowStart, 'yyyy-MM-dd HH:mm') + ' UTC'}">-</span>
+            <span th:if="${e.windowStart == null}">Unscheduled</span>
+          </td>
+          <td class="font-mono text-xs" th:text="${e.durationMinutes != null ? e.durationMinutes + 'm' : '-'}">60m</td>
+          <td class="font-mono text-xs tabular-nums" th:text="${e.questionCount + ' Qs · ' + e.totalMarks}">0 Qs · 0.00</td>
+          <td class="font-mono text-xs tabular-nums" th:text="${e.attemptCount}">0</td>
+          <td class="text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <a th:href="@{/teacher/exams/{id}(id=${e.id})}" class="ef-btn-ghost px-2 py-1 text-xs">View</a>
+              <form th:action="@{/teacher/exams/{id}/duplicate(id=${e.id})}" method="post" class="inline">
+                <button type="submit" class="ef-btn-ghost px-2 py-1 text-xs">Duplicate</button>
+              </form>
+              <form th:if="${e.status.name() != 'PUBLISHED'}" th:id="'del-ex-' + ${e.id}"
+                    th:action="@{/teacher/exams/{id}/delete(id=${e.id})}" method="post" class="inline">
+                <button type="button" class="ef-btn-ghost px-2 py-1 text-xs text-destructive"
+                        th:attr="data-form='del-ex-' + ${e.id}"
+                        onclick="efConfirm({title:'Delete exam?',message:'This soft-deletes the exam.',confirmLabel:'Delete',destructive:true,onConfirm:()=>document.getElementById(this.dataset.form).submit()})">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</html>
+
