@@ -118,12 +118,12 @@
       <table class="ef-table">
         <thead><tr><th>#</th><th>Type</th><th>Difficulty</th><th>Stem</th><th>Marks</th></tr></thead>
         <tbody>
-          <tr th:each="eq : ${exam.questions}">
-            <td class="font-mono" th:text="${eq.position}">1</td>
-            <td><span class="ef-badge ef-badge-draft font-mono" th:text="${eq.type}">MCQ</span></td>
-            <td><span class="ef-badge ef-badge-upcoming" th:text="${eq.difficulty}">MEDIUM</span></td>
-            <td class="max-w-lg truncate" th:text="${#strings.abbreviate(eq.stem, 110)}">Stem</td>
-            <td class="font-mono tabular-nums" th:text="${eq.marks}">1.00</td>
+          <tr th:each="item : ${exam.questions}">
+            <td class="font-mono" th:text="${item.position}">1</td>
+            <td><span class="ef-badge ef-badge-draft font-mono" th:text="${item.type}">MCQ</span></td>
+            <td><span class="ef-badge ef-badge-upcoming" th:text="${item.difficulty}">MEDIUM</span></td>
+            <td class="max-w-lg truncate" th:text="${#strings.abbreviate(item.stem, 110)}">Stem</td>
+            <td class="font-mono tabular-nums" th:text="${item.marks}">1.00</td>
           </tr>
         </tbody>
       </table>
