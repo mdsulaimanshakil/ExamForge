@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="previewModal" id="question-preview-backdrop" class="ef-modal-backdrop" role="dialog" aria-modal="true">
+  <div class="ef-card w-full max-w-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-border pb-3">
+      <div class="flex items-center gap-2">
+        <span class="ef-badge ef-badge-published font-mono" th:text="${question.type}">MCQ</span>
+        <span class="ef-badge ef-badge-upcoming" th:text="${question.difficulty}">MEDIUM</span>
+        <span class="font-mono text-xs text-muted-foreground" th:text="${question.defaultMarks + ' marks'}">1.00 marks</span>
+      </div>
+      <button type="button" class="ef-btn-ghost px-2 py-1 text-xs" onclick="document.getElementById('question-preview-modal').innerHTML=''">Close</button>
+    </div>
+
+    <div class="prose dark:prose-invert max-w-none text-base text-foreground" th:utext="${stemHtml}">Question stem</div>
+
+    <div th:if="${!#lists.isEmpty(question.options)}" class="space-y-2">
+      <div th:each="opt : ${question.options}"
+           class="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
+           th:classappend="${opt.correct} ? 'border-success/50 bg-success/10' : ''">
+        <span th:text="${opt.content}">Option</span>
+        <span th:if="${opt.correct}" class="ef-badge ef-badge-finalized">Correct</span>
+      </div>
+    </div>
+
+    <div th:if="${question.type.name() == 'NUMERIC'}" class="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+      Expected: <strong class="font-mono" th:text="${question.numericAnswer}">0</strong>
+      <span th:if="${question.numericTolerance != null}" class="text-muted-foreground" th:text="' (± ' + ${question.numericTolerance} + ')'"></span>
+    </div>
+
+    <div th:if="${question.type.name() == 'SHORT_ANSWER' and question.referenceAnswer != null}" class="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+      <p class="text-xs font-semibold uppercase text-muted-foreground mb-1">Reference Answer</p>
+      <p th:text="${question.referenceAnswer}"></p>
+    </div>
+
+    <div th:if="${explanationHtml != null and !explanationHtml.isEmpty()}" class="border-t border-border pt-3 text-sm text-muted-foreground">
+      <p class="text-xs font-semibold uppercase mb-1">Explanation</p>
+      <div th:utext="${explanationHtml}"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${isEdit} ? 'Edit Question' : 'New Question', 'teacher-questions', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(${isEdit} ? 'Edit question' : 'Create question', 'Build a question and verify the student preview live.', ~{::#back-btn})}"></div>
+  <a id="back-btn" th:href="@{/teacher/questions}" class="ef-btn-outline">Back to bank</a>
+
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive space-y-1">
+    <p class="font-medium" th:text="${errorMessage}"></p>
+    <ul th:if="${violations != null and !#lists.isEmpty(violations)}" class="list-disc pl-5 text-xs">
+      <li th:each="v : ${violations}" th:text="${v.field + ': ' + v.message}"></li>
+    </ul>
+  </div>
+
+  <form id="ef-question-form"
+        th:action="${isEdit} ? @{/teacher/questions/{id}(id=${questionForm.id})} : @{/teacher/questions}"
+        th:object="${questionForm}" method="post" class="grid gap-6 xl:grid-cols-12">
+    <input type="hidden" th:field="*{version}" />
+
+    <!-- Left Column: Editor Form -->
+    <div class="ef-card xl:col-span-7 p-6 space-y-5">
+      <div>
+        <label class="block text-sm font-medium mb-2">Question type *</label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="ef-type-switcher">
+          <label th:each="tp : ${types}" class="flex cursor-pointer items-center justify-center rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted">
+            <input type="radio" th:field="*{type}" th:value="${tp}" class="sr-only" data-ef-type-radio />
+            <span th:text="${#strings.replace(tp.name(), '_', ' ')}">MCQ</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="subjectId" class="block text-sm font-medium mb-1">Subject *</label>
+          <select id="subjectId" th:field="*{subjectId}" class="ef-input" required
+                  hx-get="/teacher/questions/topics-options" hx-target="#topicId" hx-swap="innerHTML" hx-include="this">
+            <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' · ' + s.name}"></option>
+          </select>
+        </div>
+        <div>
+          <label for="topicId" class="block text-sm font-medium mb-1">Topic</label>
+          <select id="topicId" th:field="*{topicId}" class="ef-input">
+            <option value="">No topic</option>
+            <option th:each="t : ${topics}" th:value="${t.id}" th:text="${t.name}"></option>
+          </select>
+        </div>
+        <div>
+          <label for="difficulty" class="block text-sm font-medium mb-1">Difficulty *</label>
+          <select id="difficulty" th:field="*{difficulty}" class="ef-input" required>
+            <option th:each="df : ${difficulties}" th:value="${df}" th:text="${df}"></option>
+          </select>
+        </div>
+        <div>
+          <label for="defaultMarks" class="block text-sm font-medium mb-1">Default marks *</label>
+          <input id="defaultMarks" type="number" step="0.25" min="0.01" th:field="*{defaultMarks}" class="ef-input font-mono" required />
+        </div>
+      </div>
+
+      <div>
+        <label for="stem" class="block text-sm font-medium mb-1">Question stem (Markdown) *</label>
+        <textarea id="stem" th:field="*{stem}" rows="4" class="ef-input" placeholder="Write question prompt using **Markdown** or `code`..." required></textarea>
+      </div>
+
+      <!-- Options Block (MCQ / MULTI_SELECT) -->
+      <div id="ef-options-section" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-medium">Answer options</label>
+          <button type="button" id="ef-add-option" class="ef-btn-outline py-1 px-2.5 text-xs">+ Add option</button>
+        </div>
+        <p id="ef-option-warning" class="hidden text-xs text-warning"></p>
+        <div id="ef-options-list" class="space-y-2">
+          <div th:each="opt, stat : *{options}" class="flex items-center gap-2" data-ef-option-row>
+            <input type="checkbox" class="h-4 w-4 accent-primary"
+                   th:name="'options[' + ${stat.index} + '].correct'" th:checked="${opt.correct}" data-ef-opt-correct />
+            <input type="text" class="ef-input flex-1"
+                   th:name="'options[' + ${stat.index} + '].content'" th:value="${opt.content}" placeholder="Option text..." data-ef-opt-content />
+            <button type="button" class="ef-btn-ghost px-2 py-1 text-xs" data-ef-opt-up title="Move up">&uarr;</button>
+            <button type="button" class="ef-btn-ghost px-2 py-1 text-xs" data-ef-opt-down title="Move down">&darr;</button>
+            <button type="button" class="ef-btn-ghost px-2 py-1 text-xs text-destructive" data-ef-opt-remove>&times;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Numeric Block -->
+      <div id="ef-numeric-section" class="hidden grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="numericAnswer" class="block text-sm font-medium mb-1">Expected numeric answer *</label>
+          <input id="numericAnswer" type="number" step="any" th:field="*{numericAnswer}" class="ef-input font-mono" />
+        </div>
+        <div>
+          <label for="numericTolerance" class="block text-sm font-medium mb-1">Tolerance (&plusmn;)</label>
+          <input id="numericTolerance" type="number" step="any" min="0" th:field="*{numericTolerance}" class="ef-input font-mono" placeholder="0.00" />
+        </div>
+      </div>
+
+      <!-- Short Answer Block -->
+      <div id="ef-short-section" class="hidden">
+        <label for="referenceAnswer" class="block text-sm font-medium mb-1">Reference answer (for rubric grading)</label>
+        <textarea id="referenceAnswer" th:field="*{referenceAnswer}" rows="3" class="ef-input"></textarea>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="tagsText" class="block text-sm font-medium mb-1">Tags (comma-separated)</label>
+          <input id="tagsText" th:field="*{tagsText}" list="ef-tag-suggestions" class="ef-input" placeholder="algorithms, trees" />
+          <datalist id="ef-tag-suggestions"></datalist>
+        </div>
+        <div>
+          <label for="explanation" class="block text-sm font-medium mb-1">Explanation (shown after results)</label>
+          <input id="explanation" th:field="*{explanation}" class="ef-input" />
+        </div>
+      </div>
+
+      <div class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card pt-4">
+        <a th:href="@{/teacher/questions}" class="ef-btn-secondary">Cancel</a>
+        <button th:unless="${isEdit}" type="submit" name="action" value="another" class="ef-btn-outline">Save &amp; create another</button>
+        <button type="submit" name="action" value="save" class="ef-btn-primary">Save question</button>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Student Preview -->
+    <aside class="ef-card xl:col-span-5 p-6 space-y-4 h-fit xl:sticky xl:top-20">
+      <div class="flex items-center justify-between border-b border-border pb-3">
+        <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live student preview</span>
+        <div class="flex items-center gap-2">
+          <span id="ef-preview-type" class="ef-badge ef-badge-published font-mono">MCQ</span>
+          <span id="ef-preview-marks" class="font-mono text-xs text-muted-foreground">1.00 marks</span>
+        </div>
+      </div>
+      <div id="ef-preview-stem" class="text-base text-foreground leading-relaxed whitespace-pre-wrap">Your question prompt will appear here...</div>
+      <div id="ef-preview-answer" class="space-y-2 pt-2"></div>
+    </aside>
+  </form>
+
+  <script th:src="@{/js/question-editor.js}" defer></script>
+</section>
+</html>
+
