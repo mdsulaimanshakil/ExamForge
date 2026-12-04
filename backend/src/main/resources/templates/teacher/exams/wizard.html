@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${exam != null ? 'Edit Exam: ' + exam.title : 'New Exam Wizard'}, 'teacher-exams', ~{::section})}">
+<section class="space-y-6"
+         th:with="isDraft=${exam == null or exam.status.name() == 'DRAFT'}, stepLabels=${ {'Basics', 'Schedule & Rules', 'Questions', 'Review & Publish'} }">
+
+  <div th:replace="~{fragments/components :: pageHeader(
+      ${exam != null ? exam.title : 'Create New Exam'},
+      'Four-step exam configuration wizard',
+      ~{::#wizard-back-btn})}"></div>
+  <a id="wizard-back-btn" th:href="@{/teacher/exams}" class="ef-btn-outline text-xs">&larr; All exams</a>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+  <div th:if="${!isDraft}" role="alert" class="rounded-lg border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm text-warning">
+    This exam is <span class="font-semibold" th:text="${exam.status}">PUBLISHED</span> and read-only. Editing is locked to preserve immutable snapshots.
+  </div>
+
+  <!-- 4-Step Horizontal Stepper -->
+  <nav aria-label="Wizard steps" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <th:block th:each="label, st : ${stepLabels}" th:with="idx=${st.index + 1}">
+      <a th:if="${exam != null}" th:href="@{/teacher/exams/{id}/edit(id=${exam.id},step=${idx})}"
+         th:class="${step == idx} ? 'rounded-lg border border-primary bg-primary/10 px-3 py-2 text-xs font-semibold text-primary' : 'rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground hover:text-foreground'">
+        <span class="font-mono" th:text="${idx + '.'}">1.</span> <span th:text="${label}">Basics</span>
+      </a>
+      <span th:if="${exam == null}"
+            th:class="${idx == 1} ? 'rounded-lg border border-primary bg-primary/10 px-3 py-2 text-xs font-semibold text-primary' : 'rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground opacity-60'">
+        <span class="font-mono" th:text="${idx + '.'}">1.</span> <span th:text="${label}">Basics</span>
+      </span>
+    </th:block>
+  </nav>
+
+  <!-- Step 1: Basics -->
+  <form th:if="${step == 1}" th:action="@{/teacher/exams/wizard/step1}" method="post" class="ef-card p-6 space-y-4">
+    <input th:if="${exam != null}" type="hidden" name="examId" th:value="${exam.id}" />
+    <input th:if="${exam != null}" type="hidden" name="version" th:value="${exam.version}" />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        <label for="wizard-title" class="ef-label">Title</label>
+        <input id="wizard-title" name="title" type="text" required class="ef-input" th:disabled="${!isDraft}"
+               th:value="${exam != null ? exam.title : ''}" placeholder="e.g. Midterm 1: Compilers &amp; Parsing" />
+      </div>
+      <div>
+        <label for="wizard-subject" class="ef-label">Subject</label>
+        <select id="wizard-subject" name="subjectId" required class="ef-select" th:disabled="${!isDraft}">
+          <option th:each="subj : ${subjects}" th:value="${subj.id}" th:text="${subj.code + ' - ' + subj.name}"
+                  th:selected="${exam != null ? subj.id == exam.subjectId : subj.id == defaultSubjectId}"></option>
+        </select>
+      </div>
+      <div class="sm:col-span-2">
+        <label for="wizard-description" class="ef-label">Description (Markdown)</label>
+        <textarea id="wizard-description" name="description" rows="3" class="ef-input" th:disabled="${!isDraft}"
+                  th:text="${exam != null ? exam.description : ''}"></textarea>
+      </div>
+      <div class="sm:col-span-2">
+        <label for="wizard-instructions" class="ef-label">Candidate Instructions (Markdown)</label>
+        <textarea id="wizard-instructions" name="instructions" rows="3" class="ef-input" th:disabled="${!isDraft}"
+                  th:text="${exam != null ? exam.instructions : ''}"></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="ef-btn-primary" th:disabled="${!isDraft}">Save &amp; Continue &rarr;</button>
+    </div>
+  </form>
+
+  <!-- Step 2: Schedule & Rules -->
+  <form th:if="${step == 2 and exam != null}" th:action="@{/teacher/exams/{id}/wizard/step2(id=${exam.id})}" method="post" class="ef-card p-6 space-y-4">
+    <input type="hidden" name="version" th:value="${exam.version}" />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="ef-label">Window Start (UTC)</label><input id="wizard-window-start" name="windowStart" type="datetime-local" class="ef-input font-mono" th:value="${windowStartInput}" th:disabled="${!isDraft}" /></div>
+      <div><label class="ef-label">Window End (UTC)</label><input id="wizard-window-end" name="windowEnd" type="datetime-local" class="ef-input font-mono" th:value="${windowEndInput}" th:disabled="${!isDraft}" /></div>
+      <p id="wizard-window-warn" class="hidden sm:col-span-2 text-xs text-destructive">Window end must be after window start.</p>
+      <div><label class="ef-label">Duration (minutes)</label><input name="durationMinutes" type="number" min="1" max="600" class="ef-input font-mono" th:value="${exam.durationMinutes}" th:disabled="${!isDraft}" /></div>
+      <div><label class="ef-label">Passing Marks</label><input name="passingMarks" type="number" step="0.25" min="0" class="ef-input font-mono" th:value="${exam.passingMarks}" th:disabled="${!isDraft}" /></div>
+      <div><label class="ef-label">Max Attempts (1-10)</label><input name="maxAttempts" type="number" min="1" max="10" class="ef-input font-mono" th:value="${exam.maxAttempts}" th:disabled="${!isDraft}" /></div>
+      <div><label class="ef-label">Negative Mark Ratio (0-1)</label><input name="negativeMarkRatio" type="number" step="0.05" min="0" max="1" class="ef-input font-mono" th:value="${exam.negativeMarkRatio}" th:disabled="${!isDraft}" /></div>
+      <div>
+        <label class="ef-label">Multi-Select Scoring</label>
+        <select name="multiSelectScoring" class="ef-select" th:disabled="${!isDraft}">
+          <option th:each="opt : ${multiSelectOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == exam.multiSelectScoring}"></option>
+        </select>
+      </div>
+      <div>
+        <label class="ef-label">Result Visibility</label>
+        <select name="resultVisibility" class="ef-select" th:disabled="${!isDraft}">
+          <option th:each="opt : ${visibilityOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == exam.resultVisibility}"></option>
+        </select>
+      </div>
+      <div class="sm:col-span-2 flex items-end gap-2">
+        <div class="flex-1"><label class="ef-label">Access Code (optional)</label><input id="wizard-access-code" name="accessCode" type="text" class="ef-input font-mono" th:value="${exam.accessCode}" th:disabled="${!isDraft}" /></div>
+        <button type="button" data-ef-gen-code="" class="ef-btn-outline" th:disabled="${!isDraft}">Generate</button>
+      </div>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="shuffleQuestions" value="true" th:checked="${exam.shuffleQuestions}" th:disabled="${!isDraft}" /> Shuffle questions</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="shuffleOptions" value="true" th:checked="${exam.shuffleOptions}" th:disabled="${!isDraft}" /> Shuffle options</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="negativeMarkingEnabled" value="true" th:checked="${exam.negativeMarkingEnabled}" th:disabled="${!isDraft}" /> Enable negative marking</label>
+    </div>
+    <div class="flex justify-between">
+      <a th:href="@{/teacher/exams/{id}/edit(id=${exam.id},step=1)}" class="ef-btn-outline">&larr; Back</a>
+      <button type="submit" class="ef-btn-primary" th:disabled="${!isDraft}">Save &amp; Continue &rarr;</button>
+    </div>
+  </form>
+
+  <!-- Step 3: Questions -->
+  <div th:if="${step == 3 and exam != null}" class="grid gap-6 lg:grid-cols-2">
+    <div class="ef-card p-5 space-y-4">
+      <h2 class="text-base font-semibold">Question Bank Picker</h2>
+      <form class="grid grid-cols-2 gap-2" th:attr="hx-get=@{/teacher/exams/{id}/wizard/question-picker(id=${exam.id})}" hx-target="#question-picker-list" hx-swap="outerHTML" hx-trigger="submit, change from:select">
+        <input name="q" type="search" th:value="${pickerQ}" placeholder="Search stem..." class="ef-input col-span-2 text-sm" />
+        <select name="subjectId" class="ef-select text-xs"><option value="">All subjects</option><option th:each="subj : ${subjects}" th:value="${subj.id}" th:text="${subj.code}" th:selected="${subj.id == pickerSubjectId}"></option></select>
+        <select name="type" class="ef-select text-xs"><option value="">All types</option><option th:each="t : ${types}" th:value="${t}" th:text="${t}"></option></select>
+        <select name="difficulty" class="ef-select text-xs"><option value="">All difficulties</option><option th:each="d : ${difficulties}" th:value="${d}" th:text="${d}"></option></select>
+        <button type="submit" class="ef-btn-outline text-xs">Filter</button>
+      </form>
+      <div th:replace="~{teacher/exams/question-picker-fragment :: pickerList}"></div>
+    </div>
+
+    <form th:action="@{/teacher/exams/{id}/wizard/questions(id=${exam.id})}" method="post" class="ef-card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">Assigned Questions (<span th:text="${#lists.size(exam.questions)}">0</span>)</h2>
+        <span class="text-xs text-muted-foreground">Total: <strong id="wizard-total-marks" class="font-mono text-foreground" th:text="${exam.totalMarks}">0.00</strong></span>
+      </div>
+      <p th:if="${#lists.isEmpty(exam.questions)}" class="text-sm text-muted-foreground py-4 text-center">No questions assigned yet. Add from the picker.</p>
+      <div th:each="qItem : ${exam.questions}" class="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
+        <input type="hidden" name="questionIds" th:value="${qItem.questionId}" />
+        <div class="min-w-0 flex-1"><span class="font-mono text-xs text-muted-foreground" th:text="${'#' + qItem.position + ' ' + qItem.type}">#1 MCQ</span><p class="truncate" th:text="${qItem.stem}">Stem</p></div>
+        <input type="number" step="0.25" min="0.25" name="marks" th:value="${qItem.marks}" data-ef-marks-input="" class="ef-input w-20 font-mono text-xs" th:disabled="${!isDraft}" />
+        <div th:if="${isDraft}" class="flex items-center gap-1">
+          <button type="submit" name="moveQuestionId" th:value="${qItem.questionId}" th:formaction="@{/teacher/exams/{id}/wizard/questions(id=${exam.id},action='moveUp')}" class="ef-btn-ghost px-1.5 text-xs" title="Move up">&uarr;</button>
+          <button type="submit" name="moveQuestionId" th:value="${qItem.questionId}" th:formaction="@{/teacher/exams/{id}/wizard/questions(id=${exam.id},action='moveDown')}" class="ef-btn-ghost px-1.5 text-xs" title="Move down">&darr;</button>
+          <button type="submit" name="removeQuestionId" th:value="${qItem.questionId}" th:formaction="@{/teacher/exams/{id}/wizard/questions(id=${exam.id},action='remove')}" class="ef-btn-ghost px-1.5 text-xs text-destructive" title="Remove">&times;</button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <a th:href="@{/teacher/exams/{id}/edit(id=${exam.id},step=2)}" class="ef-btn-outline">&larr; Back</a>
+        <div class="flex gap-2">
+          <button th:if="${isDraft and !#lists.isEmpty(exam.questions)}" type="submit" name="action" value="save" class="ef-btn-secondary">Save Marks</button>
+          <a th:href="@{/teacher/exams/{id}/edit(id=${exam.id},step=4)}" class="ef-btn-primary">Review &rarr;</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Step 4: Review & Publish -->
+  <div th:if="${step == 4 and exam != null}" class="ef-card p-6 space-y-5">
+    <h2 class="text-base font-semibold">Readiness Checklist</h2>
+    <ul class="space-y-2 text-sm">
+      <li class="flex items-center justify-between"><span>At least 1 question assigned</span><span class="font-mono" th:classappend="${hasQuestions} ? 'text-success' : 'text-destructive'" th:text="${hasQuestions ? 'PASS (' + #lists.size(exam.questions) + ')' : 'MISSING'}">PASS</span></li>
+      <li class="flex items-center justify-between"><span>Schedule &amp; duration configured</span><span class="font-mono" th:classappend="${hasSchedule} ? 'text-success' : 'text-destructive'" th:text="${hasSchedule ? exam.durationMinutes + ' min' : 'MISSING'}">PASS</span></li>
+      <li class="flex items-center justify-between"><span>Window is in the future (start &lt; end)</span><span class="font-mono" th:classappend="${windowFuture} ? 'text-success' : 'text-destructive'" th:text="${windowFuture ? 'PASS' : 'INVALID'}">PASS</span></li>
+      <li class="flex items-center justify-between"><span>Duration fits within exam window</span><span class="font-mono" th:classappend="${durationFits} ? 'text-success' : 'text-destructive'" th:text="${durationFits ? 'PASS' : 'TOO LONG'}">PASS</span></li>
+      <li class="flex items-center justify-between"><span>Passing marks &le; total marks (<span class="font-mono" th:text="${exam.passingMarks + ' / ' + exam.totalMarks}">0 / 0</span>)</span><span class="font-mono" th:classappend="${passingValid} ? 'text-success' : 'text-destructive'" th:text="${passingValid ? 'PASS' : 'INVALID'}">PASS</span></li>
+    </ul>
+    <div class="flex items-center justify-between border-t border-border pt-4">
+      <a th:href="@{/teacher/exams/{id}/edit(id=${exam.id},step=3)}" class="ef-btn-outline">&larr; Back</a>
+      <form th:if="${isDraft}" id="wizard-publish-form" th:action="@{/teacher/exams/{id}/wizard/publish(id=${exam.id})}" method="post">
+        <button type="button" class="ef-btn-primary" th:disabled="${!readyToPublish}"
+                onclick="efConfirm({title:'Publish &amp; Freeze Exam?',message:'Questions, options, and answer keys will be frozen into immutable snapshots.',confirmLabel:'Publish exam',destructive:false,onConfirm:()=>document.getElementById('wizard-publish-form').submit()})">Publish Exam</button>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/exam-wizard.js}" defer></script>
+</section>
+</html>
