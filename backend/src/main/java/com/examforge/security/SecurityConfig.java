@@ -50,6 +50,7 @@ public class SecurityConfig {
         "/api/actuator/health",
         "/api/actuator/health/**",
         "/api/actuator/info",
+        "/api/actuator/prometheus",
         "/api/v3/api-docs/**",
         "/api/swagger-ui.html",
         "/api/swagger-ui/**"
