@@ -74,8 +74,8 @@ public class ExamWebController {
             Model model) {
         PageResponse<ExamSummary> page = populateListModel(tab, subjectId, q, pageable, user, model, true);
         Set<Long> ownerIds = page.content().stream().map(ExamSummary::createdBy).collect(Collectors.toSet());
-        Map<Long, String> ownerNames = userRepository.findAllById(ownerIds).stream()
-                .collect(Collectors.toMap(User::getId, User::getFullName));
+        Map<Long, String> ownerNames =
+                userRepository.findAllById(ownerIds).stream().collect(Collectors.toMap(User::getId, User::getFullName));
         model.addAttribute("ownerNames", ownerNames);
         return "admin/exams/list";
     }

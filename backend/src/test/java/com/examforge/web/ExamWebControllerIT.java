@@ -152,9 +152,7 @@ class ExamWebControllerIT extends AbstractIntegrationTest {
         mvc.perform(get("/teacher/exams").cookie(studentCookie)).andExpect(status().isForbidden());
         mvc.perform(get("/admin/exams").cookie(studentCookie)).andExpect(status().isForbidden());
         mvc.perform(get("/admin/exams").cookie(teacherCookie)).andExpect(status().isForbidden());
-        mvc.perform(get("/admin/exams")
-                        .cookie(teacherCookie)
-                        .header(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE))
+        mvc.perform(get("/admin/exams").cookie(teacherCookie).header(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/403"));
 
@@ -225,4 +223,3 @@ class ExamWebControllerIT extends AbstractIntegrationTest {
         return userRepository.save(user);
     }
 }
-
