@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('My Exams', 'student-exams', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('My Exams', 'Browse live, upcoming, in-progress, and completed examinations.', null)}"></div>
+
+  <!-- Tabs -->
+  <nav class="flex flex-wrap items-center gap-1 border-b border-border pb-2" aria-label="Exam status tabs">
+    <a th:each="item : ${ { {'ALL','All'}, {'AVAILABLE','Available Now'}, {'ONGOING','Ongoing'}, {'UPCOMING','Upcoming'}, {'COMPLETED','Completed'} } }"
+       th:href="@{/student/exams(tab=${item[0]})}"
+       th:text="${item[1]}"
+       th:class="${tab == item[0]}
+         ? 'rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary'
+         : 'rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted'">Tab</a>
+  </nav>
+
+  <!-- ALL Tab: Grouped Sections -->
+  <th:block th:if="${tab == 'ALL'}">
+    <div th:if="${totalCatalogCount == 0}">
+      <div th:replace="~{fragments/components :: emptyState('No exams published yet', 'Published exams assigned to your courses will appear here when scheduled.', null, null)}"></div>
+    </div>
+
+    <!-- Ongoing Attempts -->
+    <section th:if="${!#lists.isEmpty(ongoingExams)}" class="space-y-3" aria-labelledby="ongoing-heading">
+      <div class="flex items-center justify-between">
+        <h2 id="ongoing-heading" class="text-base font-semibold text-foreground">In Progress</h2>
+        <span class="ef-badge ef-badge-live" th:text="${#lists.size(ongoingExams)} + ' active'">1 active</span>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article th:each="card : ${ongoingExams}" class="ef-card flex flex-col justify-between p-5 space-y-4">
+          <div th:replace="~{::examCardBody(${card})}"></div>
+          <a th:href="@{/student/exams/{id}(id=${card.examId})}" class="ef-btn-primary w-full">Resume attempt</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Available Now -->
+    <section th:if="${!#lists.isEmpty(availableExams)}" class="space-y-3" aria-labelledby="available-heading">
+      <div class="flex items-center justify-between">
+        <h2 id="available-heading" class="text-base font-semibold text-foreground">Available Now</h2>
+        <span class="ef-badge ef-badge-live" th:text="${#lists.size(availableExams)} + ' live'">0 live</span>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article th:each="card : ${availableExams}" class="ef-card flex flex-col justify-between p-5 space-y-4">
+          <div th:replace="~{::examCardBody(${card})}"></div>
+          <a th:href="@{/student/exams/{id}(id=${card.examId})}" class="ef-btn-primary w-full">View instructions &amp; start</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Upcoming -->
+    <section th:if="${!#lists.isEmpty(upcomingExams)}" class="space-y-3" aria-labelledby="upcoming-heading">
+      <div class="flex items-center justify-between">
+        <h2 id="upcoming-heading" class="text-base font-semibold text-foreground">Upcoming</h2>
+        <span class="ef-badge ef-badge-upcoming" th:text="${#lists.size(upcomingExams)} + ' scheduled'">0 scheduled</span>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article th:each="card : ${upcomingExams}" class="ef-card flex flex-col justify-between p-5 space-y-4">
+          <div th:replace="~{::examCardBody(${card})}"></div>
+          <a th:href="@{/student/exams/{id}(id=${card.examId})}" class="ef-btn-outline w-full">View exam rules</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Completed -->
+    <section th:if="${!#lists.isEmpty(completedExams)}" class="space-y-3" aria-labelledby="completed-heading">
+      <div class="flex items-center justify-between">
+        <h2 id="completed-heading" class="text-base font-semibold text-foreground">Completed</h2>
+        <span class="ef-badge ef-badge-ended" th:text="${#lists.size(completedExams)} + ' completed'">0 completed</span>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article th:each="card : ${completedExams}" class="ef-card flex flex-col justify-between p-5 space-y-4">
+          <div th:replace="~{::examCardBody(${card})}"></div>
+          <div class="flex items-center gap-2">
+            <a th:if="${card.availability != null and card.availability.name() == 'LIVE' and card.attemptsUsed < card.maxAttempts}"
+               th:href="@{/student/exams/{id}(id=${card.examId})}"
+               class="ef-btn-outline flex-1">Retake</a>
+            <a th:href="@{/student/results}" class="ef-btn-secondary flex-1">View results</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </th:block>
+
+  <!-- Filtered Single-Tab View -->
+  <th:block th:unless="${tab == 'ALL'}">
+    <div th:if="${#lists.isEmpty(filteredPage.content)}">
+      <div th:replace="~{fragments/components :: emptyState('No exams in this category', 'Switch tabs to check other scheduled or active exams.', '/student/exams', 'Show all exams')}"></div>
+    </div>
+    <div th:unless="${#lists.isEmpty(filteredPage.content)}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <article th:each="card : ${filteredPage.content}" class="ef-card flex flex-col justify-between p-5 space-y-4">
+        <div th:replace="~{::examCardBody(${card})}"></div>
+        <a th:if="${card.inProgressAttemptId != null}"
+           th:href="@{/student/exams/{id}(id=${card.examId})}"
+           class="ef-btn-primary w-full">Resume attempt</a>
+        <a th:if="${card.inProgressAttemptId == null and tab == 'COMPLETED'}"
+           th:href="@{/student/results}"
+           class="ef-btn-secondary w-full">View results</a>
+        <a th:if="${card.inProgressAttemptId == null and tab != 'COMPLETED'}"
+           th:href="@{/student/exams/{id}(id=${card.examId})}"
+           class="ef-btn-outline w-full">View exam details</a>
+      </article>
+    </div>
+    <div th:replace="~{fragments/components :: pagination(${filteredPage}, '/student/exams')}"></div>
+  </th:block>
+
+  <!-- Reusable Exam Card Body Fragment -->
+  <div th:remove="all">
+    <div th:fragment="examCardBody(card)" class="space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground" th:text="${card.subject}">Subject</p>
+          <h3 class="mt-0.5 truncate text-base font-semibold text-foreground" th:text="${card.title}">Exam Title</h3>
+        </div>
+        <span th:replace="~{fragments/components :: statusBadge(${card.availability})}"></span>
+      </div>
+
+      <dl class="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-3 text-xs">
+        <div>
+          <dt class="text-muted-foreground">Duration</dt>
+          <dd class="font-mono font-medium tabular-nums text-foreground" th:text="${card.durationMinutes + ' min'}">60 min</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Total marks</dt>
+          <dd class="font-mono font-medium tabular-nums text-foreground" th:text="${card.totalMarks}">10.00</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Questions</dt>
+          <dd class="font-mono font-medium tabular-nums text-foreground" th:text="${card.questionCount}">10</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Attempts</dt>
+          <dd class="font-mono font-medium tabular-nums text-foreground" th:text="${card.attemptsUsed + ' / ' + card.maxAttempts}">0 / 1</dd>
+        </div>
+      </dl>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span th:if="${card.windowStart != null}" class="font-mono tabular-nums"
+              th:text="${#temporals.format(card.windowStart, 'MMM dd, HH:mm') + ' UTC'}">Dec 01, 09:00</span>
+        <span th:if="${card.requiresAccessCode}" class="ef-badge ef-badge-draft">Access code required</span>
+      </div>
+    </div>
+  </div>
+</section>
+</html>
