@@ -2,7 +2,10 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: page('My Exams', 'student-exams', ~{::section})}">
 <section class="space-y-6">
-  <div th:replace="~{fragments/components :: pageHeader('My Exams', 'Browse live, upcoming, in-progress, and completed examinations.', null)}"></div>
+  <div class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight text-foreground">My Exams</h1>
+    <p class="text-sm text-muted-foreground">Browse live, upcoming, in-progress, and completed examinations.</p>
+  </div>
 
   <!-- Tabs -->
   <nav class="flex flex-wrap items-center gap-1 border-b border-border pb-2" aria-label="Exam status tabs">
@@ -101,7 +104,25 @@
            class="ef-btn-outline w-full">View exam details</a>
       </article>
     </div>
-    <div th:replace="~{fragments/components :: pagination(${filteredPage}, '/student/exams')}"></div>
+    <nav th:if="${filteredPage != null and filteredPage.totalPages > 1}"
+         class="flex items-center justify-between border-t border-border pt-4 text-sm"
+         aria-label="Pagination">
+      <p class="text-muted-foreground">
+        Page <span class="font-mono font-medium text-foreground" th:text="${filteredPage.page + 1}">1</span>
+        of <span class="font-mono font-medium text-foreground" th:text="${filteredPage.totalPages}">1</span>
+      </p>
+      <div class="flex items-center gap-2">
+        <a th:if="${filteredPage.page > 0}"
+           th:href="@{/student/exams(tab=${tab},page=${filteredPage.page - 1})}"
+           class="ef-btn-outline">Previous</a>
+        <span th:unless="${filteredPage.page > 0}" class="ef-btn-outline opacity-50 pointer-events-none">Previous</span>
+
+        <a th:if="${filteredPage.page + 1 < filteredPage.totalPages}"
+           th:href="@{/student/exams(tab=${tab},page=${filteredPage.page + 1})}"
+           class="ef-btn-outline">Next</a>
+        <span th:unless="${filteredPage.page + 1 < filteredPage.totalPages}" class="ef-btn-outline opacity-50 pointer-events-none">Next</span>
+      </div>
+    </nav>
   </th:block>
 
   <!-- Reusable Exam Card Body Fragment -->
