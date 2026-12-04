@@ -4,6 +4,7 @@ import com.examforge.exam.ExamAvailability;
 import com.examforge.exam.ExamStatus;
 import com.examforge.exam.MultiSelectScoring;
 import com.examforge.exam.ResultVisibility;
+import com.examforge.grading.OptionSnapshot;
 import com.examforge.question.Difficulty;
 import com.examforge.question.QuestionType;
 import jakarta.validation.Valid;
@@ -64,6 +65,8 @@ public final class ExamDtos {
             Instant updatedAt,
             long version) {}
 
+    public record CancelExamRequest(@Size(max = 500) String reason) {}
+
     public record ExamQuestionResponse(
             Long id,
             Long questionId,
@@ -71,7 +74,8 @@ public final class ExamDtos {
             BigDecimal marks,
             QuestionType type,
             Difficulty difficulty,
-            String stem) {}
+            String stem,
+            List<OptionSnapshot> options) {}
 
     public record ExamDetail(
             Long id,
