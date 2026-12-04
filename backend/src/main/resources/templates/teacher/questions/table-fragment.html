@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Cascading Topic <option> list -->
+<th:block th:fragment="topicOptions">
+  <option value="">All / No topic</option>
+  <option th:each="t : ${topics}" th:value="${t.id}" th:text="${t.name}" th:selected="${selectedTopicId != null and selectedTopicId == t.id}"></option>
+</th:block>
+
+<!-- Question Table Fragment -->
+<div th:fragment="questionTable" id="question-table-wrap" class="space-y-4">
+  <div th:if="${#lists.isEmpty(page.content)}"
+       th:replace="~{fragments/components :: emptyState('No questions found', 'Create a new question or clear active filters.', '/teacher/questions/new', 'New question')}">
+  </div>
+
+  <div th:unless="${#lists.isEmpty(page.content)}" class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Stem</th>
+          <th>Subject</th>
+          <th>Type</th>
+          <th>Difficulty</th>
+          <th>Marks</th>
+          <th>Tags</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="q : ${page.content}">
+          <td class="max-w-md">
+            <p class="truncate font-medium text-foreground" th:text="${#strings.abbreviate(q.stem, 90)}">Question stem</p>
+            <span th:if="${q.deletedAt != null}" class="ef-badge ef-badge-cancelled mt-1">Deleted</span>
+          </td>
+          <td class="font-mono text-xs text-muted-foreground" th:text="${subjectCodes[q.subjectId] ?: q.subjectId}">CS201</td>
+          <td><span class="ef-badge ef-badge-draft font-mono" th:text="${q.type}">MCQ</span></td>
+          <td><span class="ef-badge ef-badge-upcoming" th:text="${q.difficulty}">MEDIUM</span></td>
+          <td class="font-mono tabular-nums" th:text="${q.defaultMarks}">1.00</td>
+          <td class="text-xs text-muted-foreground" th:text="${#strings.listJoin(q.tags, ', ')}">tags</td>
+          <td class="text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" class="ef-btn-ghost px-2 py-1 text-xs"
+                      th:attr="hx-get=@{/teacher/questions/{id}/preview(id=${q.id})}"
+                      hx-target="#question-preview-modal" hx-swap="innerHTML">Preview</button>
+              <a th:if="${q.deletedAt == null}" th:href="@{/teacher/questions/{id}/edit(id=${q.id})}" class="ef-btn-ghost px-2 py-1 text-xs">Edit</a>
+              <form th:if="${q.deletedAt == null}" th:action="@{/teacher/questions/{id}/duplicate(id=${q.id})}" method="post" class="inline">
+                <button type="submit" class="ef-btn-ghost px-2 py-1 text-xs">Duplicate</button>
+              </form>
+              <form th:if="${q.deletedAt == null}" th:id="'del-q-' + ${q.id}" th:action="@{/teacher/questions/{id}/delete(id=${q.id})}" method="post" class="inline">
+                <button type="button" class="ef-btn-ghost px-2 py-1 text-xs text-destructive"
+                        th:attr="data-form='del-q-' + ${q.id}"
+                        onclick="efConfirm({title:'Delete this question?',message:'Existing published exams keep their frozen snapshot.',confirmLabel:'Delete',destructive:true,onConfirm:()=>document.getElementById(this.dataset.form).submit()})">Delete</button>
+              </form>
+              <form th:if="${q.deletedAt != null}" th:action="@{/teacher/questions/{id}/restore(id=${q.id})}" method="post" class="inline">
+                <button type="submit" class="ef-btn-outline px-2 py-1 text-xs">Restore</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div th:if="${page.totalPages > 1}" class="flex items-center justify-between text-sm text-muted-foreground">
+    <span>Page <strong class="font-mono text-foreground" th:text="${page.page + 1}">1</strong> of <strong class="font-mono text-foreground" th:text="${page.totalPages}">1</strong> (<span th:text="${page.totalElements}">0</span> items)</span>
+    <div class="flex gap-2">
+      <a th:if="${page.page > 0}" th:href="@{/teacher/questions(page=${page.page - 1},q=${filter.q},subjectId=${filter.subjectId},type=${filter.type},difficulty=${filter.difficulty})}" class="ef-btn-outline">Previous</a>
+      <a th:if="${page.page + 1 < page.totalPages}" th:href="@{/teacher/questions(page=${page.page + 1},q=${filter.q},subjectId=${filter.subjectId},type=${filter.type},difficulty=${filter.difficulty})}" class="ef-btn-outline">Next</a>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
+

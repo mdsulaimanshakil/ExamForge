@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Question Bank', 'teacher-questions', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader('Question bank', 'Create, filter, preview, and organize reusable exam questions.', ~{::#q-actions})}"></div>
+  <div id="q-actions" class="flex flex-wrap items-center gap-2">
+    <a th:href="@{/teacher/questions/import}" class="ef-btn-outline" title="Bulk import CSV (M11)">Import CSV</a>
+    <a th:href="@{/api/v1/questions/export}" class="ef-btn-outline" title="Export CSV (M11)">Export CSV</a>
+    <a th:href="@{/teacher/questions/new}" class="ef-btn-primary">New question</a>
+  </div>
+
+  <div th:if="${successMessage}" role="status" class="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" th:text="${errorMessage}"></div>
+
+  <!-- FilterBar synced to query params & HTMX -->
+  <form th:action="@{/teacher/questions}" method="get"
+        hx-get="/teacher/questions" hx-target="#question-table-wrap" hx-swap="outerHTML" hx-push-url="true"
+        class="ef-card p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <input name="q" th:value="${filter.q}" placeholder="Search stem..." class="ef-input lg:col-span-2" />
+    <select name="subjectId" class="ef-input"
+            hx-get="/teacher/questions/topics-options" hx-target="#filter-topic-id" hx-swap="innerHTML" hx-include="this">
+      <option value="">All subjects</option>
+      <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' · ' + s.name}" th:selected="${filter.subjectId == s.id}"></option>
+    </select>
+    <select id="filter-topic-id" name="topicId" class="ef-input">
+      <option value="">All topics</option>
+      <option th:each="t : ${topics}" th:value="${t.id}" th:text="${t.name}" th:selected="${filter.topicId == t.id}"></option>
+    </select>
+    <select name="type" class="ef-input">
+      <option value="">All types</option>
+      <option th:each="tp : ${types}" th:value="${tp}" th:text="${tp}" th:selected="${filter.type == tp}"></option>
+    </select>
+    <select name="difficulty" class="ef-input">
+      <option value="">All difficulties</option>
+      <option th:each="df : ${difficulties}" th:value="${df}" th:text="${df}" th:selected="${filter.difficulty == df}"></option>
+    </select>
+    <input name="tag" th:value="${filter.tag}" placeholder="Tag..." class="ef-input" />
+    <label class="flex items-center gap-2 text-xs text-muted-foreground">
+      <input type="checkbox" name="mine" value="true" th:checked="${filter.mine == true}" /> Mine only
+    </label>
+    <label class="flex items-center gap-2 text-xs text-muted-foreground">
+      <input type="checkbox" name="deleted" value="true" th:checked="${filter.deleted == true}" /> Show deleted
+    </label>
+    <div class="flex items-center gap-2 lg:col-span-3 justify-end">
+      <a th:href="@{/teacher/questions}" class="ef-btn-ghost">Reset</a>
+      <button type="submit" class="ef-btn-secondary">Filter</button>
+    </div>
+  </form>
+
+  <div th:replace="~{teacher/questions/table-fragment :: questionTable}"></div>
+  <div id="question-preview-modal"></div>
+</section>
+</html>
+
