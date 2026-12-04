@@ -467,10 +467,10 @@ public class ExamWebController {
             Model model) {
         Set<Long> assigned =
                 exam.questions().stream().map(ExamQuestionResponse::questionId).collect(Collectors.toSet());
-        QuestionFilter filter =
-                new QuestionFilter(q, subjectId, null, type, difficulty, null, null, false);
+        QuestionFilter filter = new QuestionFilter(q, subjectId, null, type, difficulty, null, null, false);
         PageRequest firstPage = PageRequest.of(0, 20);
-        List<QuestionSummary> found = questionService.search(filter, firstPage, user).content();
+        List<QuestionSummary> found =
+                questionService.search(filter, firstPage, user).content();
         List<QuestionSummary> available =
                 found.stream().filter(qs -> !assigned.contains(qs.id())).toList();
         model.addAttribute("pickerQuestions", available);
@@ -483,8 +483,7 @@ public class ExamWebController {
     private void populateReadinessModel(ExamDetail exam, Model model) {
         Instant now = clock.instant();
         boolean hasQuestions = !exam.questions().isEmpty();
-        boolean hasSchedule =
-                exam.windowStart() != null && exam.windowEnd() != null && exam.durationMinutes() != null;
+        boolean hasSchedule = exam.windowStart() != null && exam.windowEnd() != null && exam.durationMinutes() != null;
         boolean startAfterNow = hasSchedule && exam.windowStart().isAfter(now);
         boolean endAfterStart = hasSchedule && exam.windowEnd().isAfter(exam.windowStart());
         boolean windowFuture = startAfterNow && endAfterStart;
