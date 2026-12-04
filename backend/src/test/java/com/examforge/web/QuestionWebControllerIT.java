@@ -48,7 +48,7 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
         String code = "QBK" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
         Subject subject = new Subject(code, "Compilers", null, teacher.getId());
         subject.touchCreated(clock.instant());
-        subject = subjectRepository.save(subject);
+        Long subjectId = subjectRepository.save(subject).getId();
 
         Cookie teacherCookie = accessCookie(teacher);
         Cookie studentCookie = accessCookie(student);
@@ -77,7 +77,7 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
                         .with(csrf())
                         .cookie(teacherCookie)
                         .param("type", "MCQ")
-                        .param("subjectId", subject.getId().toString())
+                        .param("subjectId", subjectId.toString())
                         .param("difficulty", "MEDIUM")
                         .param("defaultMarks", "2.00")
                         .param("stem", mcqStem)
@@ -94,7 +94,7 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
                         .with(csrf())
                         .cookie(teacherCookie)
                         .param("type", "NUMERIC")
-                        .param("subjectId", subject.getId().toString())
+                        .param("subjectId", subjectId.toString())
                         .param("difficulty", "HARD")
                         .param("defaultMarks", "1.00")
                         .param("stem", numStem)
@@ -103,7 +103,7 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().is3xxRedirection());
 
         List<Question> created = questionRepository.findAll().stream()
-                .filter(q -> q.getSubjectId().equals(subject.getId()))
+                .filter(q -> q.getSubjectId().equals(subjectId))
                 .toList();
         assertThat(created).hasSize(2);
 
@@ -121,7 +121,7 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
         // Filter by type=NUMERIC and difficulty=HARD
         mvc.perform(get("/teacher/questions")
                         .cookie(teacherCookie)
-                        .param("subjectId", subject.getId().toString())
+                        .param("subjectId", subjectId.toString())
                         .param("type", "NUMERIC")
                         .param("difficulty", "HARD"))
                 .andExpect(status().isOk())
@@ -135,7 +135,7 @@ class QuestionWebControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().is3xxRedirection());
 
         long countAfterDup = questionRepository.findAll().stream()
-                .filter(q -> q.getSubjectId().equals(subject.getId()) && q.getDeletedAt() == null)
+                .filter(q -> q.getSubjectId().equals(subjectId) && q.getDeletedAt() == null)
                 .count();
         assertThat(countAfterDup).isEqualTo(3);
 
