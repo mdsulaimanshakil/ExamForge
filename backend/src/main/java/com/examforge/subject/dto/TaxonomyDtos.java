@@ -20,13 +20,7 @@ public final class TaxonomyDtos {
             long version) {}
 
     public record SubjectResponse(
-            Long id,
-            String code,
-            String name,
-            String description,
-            long topicCount,
-            long questionCount,
-            long version) {}
+            Long id, String code, String name, String description, long topicCount, long questionCount, long version) {}
 
     public record TopicRequest(@NotBlank @Size(max = 120) String name) {}
 

@@ -54,7 +54,10 @@ class TaxonomyApiIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.version").value(0))
                 .andReturn();
 
-        Long subjectId = subjectRepository.findByCodeIgnoreCaseAndDeletedAtIsNull(code).orElseThrow().getId();
+        Long subjectId = subjectRepository
+                .findByCodeIgnoreCaseAndDeletedAtIsNull(code)
+                .orElseThrow()
+                .getId();
         assertThat(created.getResponse().getHeader(HttpHeaders.LOCATION)).endsWith("/api/v1/subjects/" + subjectId);
 
         // Case-insensitive duplicate code -> 409 DUPLICATE_RESOURCE

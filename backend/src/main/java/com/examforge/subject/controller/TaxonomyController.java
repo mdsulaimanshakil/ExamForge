@@ -50,7 +50,8 @@ public class TaxonomyController {
     public ResponseEntity<SubjectResponse> createSubject(
             @Valid @RequestBody SubjectRequest request, @CurrentUser AuthenticatedUser user) {
         SubjectResponse created = taxonomyService.createSubject(request, user.id());
-        return ResponseEntity.created(URI.create("/api/v1/subjects/" + created.id())).body(created);
+        return ResponseEntity.created(URI.create("/api/v1/subjects/" + created.id()))
+                .body(created);
     }
 
     @PutMapping("/subjects/{id}")
@@ -77,7 +78,8 @@ public class TaxonomyController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     public ResponseEntity<TopicResponse> createTopic(@PathVariable Long id, @Valid @RequestBody TopicRequest request) {
         TopicResponse created = taxonomyService.createTopic(id, request);
-        return ResponseEntity.created(URI.create("/api/v1/topics/" + created.id())).body(created);
+        return ResponseEntity.created(URI.create("/api/v1/topics/" + created.id()))
+                .body(created);
     }
 
     @PutMapping("/topics/{id}")

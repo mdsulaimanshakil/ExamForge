@@ -107,7 +107,12 @@ public class SubjectWebController {
             Model model,
             RedirectAttributes redirect) {
         return handleTopicMutation(
-                id, hx, model, redirect, () -> taxonomyService.createTopic(id, new TopicRequest(name)), "Topic added.");
+                id,
+                hx,
+                model,
+                redirect,
+                () -> taxonomyService.createTopic(id, new TopicRequest(name)),
+                "Topic added.");
     }
 
     @PostMapping("/{subjectId}/topics/{topicId}/update")
@@ -135,7 +140,12 @@ public class SubjectWebController {
             Model model,
             RedirectAttributes redirect) {
         return handleTopicMutation(
-                subjectId, hx, model, redirect, () -> taxonomyService.deleteTopic(topicId), "Topic deleted.");
+                subjectId,
+                hx,
+                model,
+                redirect,
+                () -> taxonomyService.deleteTopic(topicId),
+                "Topic deleted.");
     }
 
     private String handleTopicMutation(
@@ -154,7 +164,9 @@ public class SubjectWebController {
         if ("true".equalsIgnoreCase(hx)) {
             model.addAttribute("selectedSubject", taxonomyService.getSubject(subjectId));
             model.addAttribute("topics", taxonomyService.listTopics(subjectId));
-            model.addAttribute(error != null ? "topicError" : "topicSuccess", error != null ? error : okMessage);
+            String attr = error != null ? "topicError" : "topicSuccess";
+            String msg = error != null ? error : okMessage;
+            model.addAttribute(attr, msg);
             return "teacher/subjects/topics-fragment :: topicsPanel";
         }
         String flashKey = error != null ? "errorMessage" : "successMessage";
