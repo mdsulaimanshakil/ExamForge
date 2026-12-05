@@ -19,6 +19,7 @@ import com.examforge.user.UserStatus;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.UUID;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -140,6 +141,75 @@ class AuthWebControllerIT extends AbstractIntegrationTest {
         assertThat(clearedCookies)
                 .anySatisfy(h -> assertThat(h).contains("ef_access=;").contains("Max-Age=0"))
                 .anySatisfy(h -> assertThat(h).contains("ef_refresh=;").contains("Max-Age=0"));
+    }
+
+    @Test
+    void ui07_statelessAuthenticatedGetRequestsDoNotRotateXsrfCookieBeforeLogout() throws Exception {
+        String email = "logout-flow-" + UUID.randomUUID() + "@examforge.local";
+
+        MvcResult registerPage =
+                mvc.perform(get("/register")).andExpect(status().isOk()).andReturn();
+        String xsrf = extractCookieValue(registerPage.getResponse().getHeaders(HttpHeaders.SET_COOKIE), "XSRF-TOKEN");
+        String registerCsrf = Jsoup.parse(registerPage.getResponse().getContentAsString())
+                .selectFirst("form[action='/register'] input[name='_csrf']")
+                .val();
+
+        mvc.perform(post("/register")
+                        .cookie(new Cookie("XSRF-TOKEN", xsrf))
+                        .param("_csrf", registerCsrf)
+                        .param("fullName", "Logout Flow Student")
+                        .param("email", email)
+                        .param("password", "Secret123")
+                        .param("confirmPassword", "Secret123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?registered=1"));
+
+        MvcResult loginPage = mvc.perform(get("/login?registered=1").cookie(new Cookie("XSRF-TOKEN", xsrf)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String loginCsrf = Jsoup.parse(loginPage.getResponse().getContentAsString())
+                .selectFirst("form[action='/login'] input[name='_csrf']")
+                .val();
+
+        MvcResult loginResult = mvc.perform(post("/login")
+                        .cookie(new Cookie("XSRF-TOKEN", xsrf))
+                        .param("_csrf", loginCsrf)
+                        .param("email", email)
+                        .param("password", "Secret123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/student"))
+                .andReturn();
+
+        List<String> authHeaders = loginResult.getResponse().getHeaders(HttpHeaders.SET_COOKIE);
+        Cookie accessCookie = new Cookie("ef_access", extractCookieValue(authHeaders, "ef_access"));
+        Cookie refreshCookie = new Cookie("ef_refresh", extractCookieValue(authHeaders, "ef_refresh"));
+        Cookie xsrfCookie = new Cookie("XSRF-TOKEN", xsrf);
+
+        MvcResult studentPage = mvc.perform(get("/student").cookie(accessCookie, refreshCookie, xsrfCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(studentPage.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                .noneSatisfy(h -> assertThat(h).startsWith("XSRF-TOKEN="));
+
+        String logoutCsrf = Jsoup.parse(studentPage.getResponse().getContentAsString())
+                .selectFirst("form[action='/logout'] input[name='_csrf']")
+                .val();
+
+        // Simulate HTMX bell widget load/poll happening while the dashboard is open.
+        MvcResult bellResult = mvc.perform(get("/notifications/bell")
+                        .header("HX-Request", "true")
+                        .cookie(accessCookie, refreshCookie, xsrfCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(bellResult.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                .noneSatisfy(h -> assertThat(h).startsWith("XSRF-TOKEN="));
+
+        mvc.perform(post("/logout")
+                        .header(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)
+                        .cookie(accessCookie, refreshCookie, xsrfCookie)
+                        .param("_csrf", logoutCsrf))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?loggedOut=1"));
     }
 
     private User saveUser(Role role) {
