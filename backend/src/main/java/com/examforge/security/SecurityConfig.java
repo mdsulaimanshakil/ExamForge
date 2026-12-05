@@ -2,7 +2,11 @@ package com.examforge.security;
 
 import com.examforge.auth.AuthCookieService;
 import com.examforge.auth.AuthService;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -22,8 +26,12 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.session.SessionManagementFilter;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -135,6 +143,7 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         .ignoringRequestMatchers(SecurityConfig::isJsonRequest))
                 .headers(h -> h.frameOptions(f -> f.deny())
                         .referrerPolicy(r ->
@@ -170,8 +179,26 @@ public class SecurityConfig {
             http.addFilterBefore(refreshFilter, UsernamePasswordAuthenticationFilter.class);
             http.addFilterAfter(new MdcUserIdFilter(), WebJwtSilentRefreshFilter.class);
         }
+        http.addFilterAfter(new CsrfCookieFilter(), SessionManagementFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Eagerly materializes deferred {@link CsrfToken} cookies before Thymeleaf starts streaming HTML
+     * so {@code Set-Cookie: XSRF-TOKEN=...} is never dropped after response headers commit.
+     */
+    private static final class CsrfCookieFilter extends OncePerRequestFilter {
+        @Override
+        protected void doFilterInternal(
+                HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+                throws ServletException, IOException {
+            CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+            if (csrfToken != null) {
+                csrfToken.getToken();
+            }
+            filterChain.doFilter(request, response);
+        }
     }
 
     private static boolean isBrowserHtmlRequest(HttpServletRequest request) {
