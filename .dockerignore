@@ -1,0 +1,12 @@
+.git/
+.vscode/
+.idea/
+*.iml
+*.log
+.env
+.env.*
+!.env.example
+**/target/
+docs/
+deliverables/
+monitoring/
