@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Audit Log', 'admin-audit', ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(
+      'Audit Log',
+      'Append-only record of security, user, exam, and grading events',
+      ~{::#audit-clear-btn})}"></div>
+  <a id="audit-clear-btn" th:href="@{/admin/audit-logs}" class="ef-btn-outline text-xs">Reset filters</a>
+
+  <!-- Filter Bar -->
+  <form th:action="@{/admin/audit-logs}" method="get" class="ef-card p-4 grid gap-3 sm:grid-cols-6">
+    <input name="actor" type="search" th:value="${actor}" placeholder="Actor email..." class="ef-input sm:col-span-2" />
+    <select name="action" class="ef-select">
+      <option value="">All actions</option>
+      <option th:each="act : ${actions}" th:value="${act}" th:text="${act}" th:selected="${act == action}"></option>
+    </select>
+    <select name="entityType" class="ef-select">
+      <option value="">All entities</option>
+      <option th:each="et : ${entityTypes}" th:value="${et}" th:text="${et}" th:selected="${et == entityType}"></option>
+    </select>
+    <input name="from" type="date" th:value="${from}" class="ef-input font-mono text-xs" title="From UTC date" />
+    <div class="flex gap-2">
+      <input name="to" type="date" th:value="${to}" class="ef-input font-mono text-xs flex-1" title="To UTC date" />
+      <button type="submit" class="ef-btn-outline">Filter</button>
+    </div>
+  </form>
+
+  <!-- Audit Table -->
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Metadata</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:if="${#lists.isEmpty(page.content)}">
+          <td colspan="5" class="py-8 text-center text-sm text-muted-foreground">No audit entries match these filters.</td>
+        </tr>
+        <tr th:each="row : ${page.content}">
+          <td class="font-mono text-xs whitespace-nowrap" th:text="${#temporals.format(row.createdAt, 'yyyy-MM-dd HH:mm:ss')}">2026-12-05</td>
+          <td class="text-xs">
+            <span class="font-medium text-foreground" th:text="${row.actorEmail != null ? row.actorEmail : 'System'}">admin</span>
+            <span th:if="${row.ipAddress != null}" class="block font-mono text-[11px] text-muted-foreground" th:text="${row.ipAddress}">127.0.0.1</span>
+          </td>
+          <td><span class="ef-badge ef-badge-draft font-mono text-[11px]" th:text="${row.action}">ACTION</span></td>
+          <td class="font-mono text-xs">
+            <span th:text="${row.entityType}">EXAM</span>
+            <span th:if="${row.entityId != null}" th:text="${'#' + row.entityId}">#1</span>
+          </td>
+          <td class="text-xs">
+            <details>
+              <summary class="cursor-pointer text-primary hover:underline">View JSON</summary>
+              <pre class="mt-1.5 max-w-md overflow-x-auto rounded bg-muted p-2 font-mono text-[11px]" th:text="${row.metadataJson}">{}</pre>
+            </details>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div th:if="${page.totalPages > 1}" class="flex items-center justify-between text-xs text-muted-foreground">
+    <span>Page <strong class="font-mono text-foreground" th:text="${page.page + 1}">1</strong> of <span class="font-mono" th:text="${page.totalPages}">1</span></span>
+    <div class="flex gap-2">
+      <a th:if="${page.page > 0}" th:href="@{/admin/audit-logs(actor=${actor},action=${action},entityType=${entityType},from=${from},to=${to},page=${page.page - 1})}" class="ef-btn-outline text-xs px-3 py-1">Previous</a>
+      <a th:if="${page.page + 1 < page.totalPages}" th:href="@{/admin/audit-logs(actor=${actor},action=${action},entityType=${entityType},from=${from},to=${to},page=${page.page + 1})}" class="ef-btn-outline text-xs px-3 py-1">Next</a>
+    </div>
+  </div>
+</section>
+</html>
+
