@@ -23,8 +23,9 @@ ExamForge is a single deployable pure-Java Spring Boot 4.1.3 application serving
 
 | Environment | Platform | URL / Entry Point | Configuration |
 |---|---|---|---|
-| **Primary Deployment** | **Render** (Docker Web Service + Managed PostgreSQL) | Configured via GitHub `vars.RENDER_APP_URL` (`https://<render-service>.onrender.com`) | [`render.yaml`](render.yaml) |
-| **2nd Deployment Platform** | **Docker + Caddy VPS** (GHCR container + PostgreSQL 17 + automatic Let's Encrypt TLS) | Configured via GitHub `vars.APP_BASE_URL` (`https://<your-domain>`) | [`deploy/docker-compose.prod.yml`](deploy/docker-compose.prod.yml) |
+| **Primary Deployment** | **Render** (Docker Web Service + Managed PostgreSQL) | [`https://examforge-7mk4.onrender.com`](https://examforge-7mk4.onrender.com) ([readiness](https://examforge-7mk4.onrender.com/api/actuator/health/readiness)) | [`render.yaml`](render.yaml) |
+| **2nd Deployment Platform** | **Railway** (Root `Dockerfile` + `railway.toml` + Managed PostgreSQL) | [`https://examforge-production-592e1533.up.railway.app`](https://examforge-production-592e1533.up.railway.app) ([readiness](https://examforge-production-592e1533.up.railway.app/api/actuator/health/readiness)) | [`Dockerfile`](Dockerfile), [`railway.toml`](railway.toml) |
+| **Optional VPS Stack** | **Docker + Caddy VPS** (GHCR container + PostgreSQL 17 + automatic Let's Encrypt TLS) | Configured via GitHub `vars.APP_BASE_URL` | [`deploy/docker-compose.prod.yml`](deploy/docker-compose.prod.yml) |
 | **Local Full Stack** | **Docker Compose** (App + PostgreSQL + Prometheus + Grafana) | `http://localhost:8080` (App), `:9090` (Prometheus), `:3000` (Grafana) | [`docker-compose.yml`](docker-compose.yml) |
 
 ---
@@ -215,15 +216,21 @@ ExamForge follows **GitFlow** (`main` <- `develop` <- `feature/*`, `test/*`, `do
 ExamForge ships ready-to-run infrastructure configs for two independent deployment platforms without altering application code:
 
 ### Platform 1 (Primary): Render (`render.yaml` + CI Deploy Hook)
+- **Live URL:** [`https://examforge-7mk4.onrender.com`](https://examforge-7mk4.onrender.com)
 1. Blueprint [`render.yaml`](render.yaml) provisions:
    - Free managed PostgreSQL database (`examforge-db`) injecting `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`.
    - Docker-based Web Service (`examforge`) built from `./backend/Dockerfile` with `SPRING_PROFILES_ACTIVE=prod,demo`, auto-generated `JWT_SECRET` & `ADMIN_PASSWORD`, `COOKIE_SECURE=true`, and readiness healthcheck `/api/actuator/health/readiness`.
 2. In GitHub Repository Settings, configure:
    - Secret `RENDER_DEPLOY_HOOK_URL` (Render service Deploy Hook URL).
-   - Variable `RENDER_DEPLOY_ENABLED=true` and `RENDER_APP_URL=https://<your-render-service>.onrender.com`.
+   - Variable `RENDER_DEPLOY_ENABLED=true` and `RENDER_APP_URL=https://examforge-7mk4.onrender.com`.
 3. Every merge to `main` automatically invokes Render's Deploy Hook via `deploy-render` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and polls `/api/actuator/health/readiness` until `UP`.
 
-### Platform 2 (Secondary): Docker Compose + Caddy HTTPS on Linux VPS (`deploy/`)
+### Platform 2 (Secondary): Railway ([`Dockerfile`](Dockerfile) + [`railway.toml`](railway.toml))
+- **Live URL:** [`https://examforge-production-592e1533.up.railway.app`](https://examforge-production-592e1533.up.railway.app)
+1. Builds from the repository-root multi-stage [`Dockerfile`](Dockerfile) (Java 21 build + `eclipse-temurin:21-jre` non-root runtime) with [`railway.toml`](railway.toml) configured for `/api/actuator/health/readiness` (`healthcheckTimeout = 300`, `ON_FAILURE` restart policy).
+2. [`CloudPlatformEnvironmentPostProcessor`](backend/src/main/java/com/examforge/common/config/CloudPlatformEnvironmentPostProcessor.java) automatically translates Railway's `DATABASE_URL` and `RAILWAY_PUBLIC_DOMAIN` (plus `PG*` variables in [`application-prod.yml`](backend/src/main/resources/application-prod.yml)) into Spring datasource and CORS origin properties without changing core application code.
+
+### Optional Self-Hosted Platform: Docker Compose + Caddy HTTPS on Linux VPS (`deploy/`)
 1. Copy [`deploy/.env.example`](deploy/.env.example) to `/opt/examforge/.env` along with [`deploy/docker-compose.prod.yml`](deploy/docker-compose.prod.yml) and [`deploy/Caddyfile`](deploy/Caddyfile).
 2. Set `APP_DOMAIN` / `APP_BASE_URL` (e.g., `<vm-ip>.sslip.io` or custom domain); Caddy automatically provisions and renews Let's Encrypt TLS certificates in front of the `app:8080` container.
 3. Configure GitHub secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`) and repository variables (`DEPLOY_ENABLED=true`, `APP_BASE_URL`) so pushing a Git tag (`git tag -a v1.0.0 ... && git push origin v1.0.0`) publishes to GHCR, deploys via `release.yml`, and verifies readiness via `curl` / `deploy/scripts/smoke.sh`.
