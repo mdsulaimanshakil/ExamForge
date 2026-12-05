@@ -217,8 +217,7 @@ public class QuestionCsvService extends AbstractCsvProcessor<QuestionRequest> {
         Long subjectId = resolveSubjectId(cell(record, "subject_code"), rowNumber, errors);
         Long topicId = resolveTopicId(subjectId, cell(record, "topic_name"), rowNumber, errors);
         QuestionType type = parseEnum(QuestionType.class, cell(record, "type"), "type", rowNumber, errors);
-        Difficulty difficulty =
-                parseEnum(Difficulty.class, cell(record, "difficulty"), "difficulty", rowNumber, errors);
+        Difficulty difficulty = parseEnum(Difficulty.class, cell(record, "difficulty"), "difficulty", rowNumber, errors);
         BigDecimal marks = parseDecimal(cell(record, "default_marks"), "default_marks", rowNumber, errors);
         String stem = cell(record, "prompt_markdown");
         if (stem.isBlank()) {

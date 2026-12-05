@@ -83,8 +83,7 @@ public abstract class AbstractCsvProcessor<T> {
     }
 
     private static BufferedReader createUtf8Reader(MultipartFile file) throws IOException {
-        BufferedReader reader =
-                new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
         reader.mark(1);
         int ch = reader.read();
         if (ch != 0xFEFF && ch != -1) {
@@ -103,4 +102,3 @@ public abstract class AbstractCsvProcessor<T> {
         return raw;
     }
 }
-

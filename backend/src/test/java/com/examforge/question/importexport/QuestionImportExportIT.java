@@ -39,10 +39,9 @@ import org.springframework.test.web.servlet.MvcResult;
 
 class QuestionImportExportIT extends AbstractIntegrationTest {
 
-    private static final String HEADER_LINE =
-            "subject_code,topic_name,type,difficulty,default_marks,prompt_markdown,"
-                    + "option_a,option_b,option_c,option_d,correct_answers,reference_answer,"
-                    + "explanation_markdown,tags\n";
+    private static final String HEADER_LINE = "subject_code,topic_name,type,difficulty,default_marks,prompt_markdown,"
+            + "option_a,option_b,option_c,option_d,correct_answers,reference_answer,"
+            + "explanation_markdown,tags\n";
 
     @Autowired
     UserRepository userRepository;
@@ -136,7 +135,8 @@ class QuestionImportExportIT extends AbstractIntegrationTest {
 
         // IMP-04: formula neutralization on export, round-trip re-import, and student 403
         String exportUrl = "/api/v1/questions/export";
-        MvcResult exportRes = mvc.perform(get(exportUrl).param("subjectId", subjectId.toString()).cookie(teacherCookie))
+        MvcResult exportRes = mvc.perform(
+                        get(exportUrl).param("subjectId", subjectId.toString()).cookie(teacherCookie))
                 .andExpect(status().isOk())
                 .andReturn();
         String exportedCsv = exportRes.getResponse().getContentAsString();
@@ -174,7 +174,8 @@ class QuestionImportExportIT extends AbstractIntegrationTest {
                         null,
                         null),
                 teacherAuth);
-        MvcResult fExport = mvc.perform(get(exportUrl).param("subjectId", fSubjId.toString()).cookie(teacherCookie))
+        MvcResult fExport = mvc.perform(
+                        get(exportUrl).param("subjectId", fSubjId.toString()).cookie(teacherCookie))
                 .andExpect(status().isOk())
                 .andReturn();
         assertThat(fExport.getResponse().getContentAsString()).contains("'=1+1");
@@ -189,7 +190,8 @@ class QuestionImportExportIT extends AbstractIntegrationTest {
                 .andExpect(redirectedUrl("/teacher/questions"));
 
         // Student forbidden on import/export REST & web routes
-        mvc.perform(get("/api/v1/questions/import/template").cookie(studentCookie)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/questions/import/template").cookie(studentCookie))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/questions/export").cookie(studentCookie)).andExpect(status().isForbidden());
         mvc.perform(multipart("/api/v1/questions/import").file(validFile).cookie(studentCookie))
                 .andExpect(status().isForbidden());
