@@ -18,11 +18,11 @@ class SchemaValidationIT extends AbstractIntegrationTest {
     JdbcTemplate jdbc;
 
     @Test
-    void flywayV1ToV6MigratedAndHibernateValidated() {
+    void flywayV1ToV7MigratedAndHibernateValidated() {
         var applied = flyway.info().applied();
         assertThat(applied)
                 .extracting(info -> info.getVersion().getVersion())
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
 
         List<String> tables = jdbc.queryForList(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename", String.class);
@@ -41,6 +41,7 @@ class SchemaValidationIT extends AbstractIntegrationTest {
                         "exam_attempts",
                         "attempt_answers",
                         "attempt_events",
+                        "attempt_activity_events",
                         "notifications",
                         "notification_dispatches",
                         "audit_logs");

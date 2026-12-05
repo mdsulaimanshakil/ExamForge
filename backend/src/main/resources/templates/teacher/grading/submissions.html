@@ -77,7 +77,12 @@
             <span th:unless="${row.score != null}" class="text-muted-foreground">Pending</span>
           </td>
           <td>
-            <span th:replace="~{fragments/components :: statusBadge(${row.gradingStatus})}"></span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span th:replace="~{fragments/components :: statusBadge(${row.gradingStatus})}"></span>
+              <span th:if="${focusSwitchCounts != null and focusSwitchCounts[row.attemptId] != null and focusSwitchCounts[row.attemptId] >= 3}"
+                    class="ef-badge ef-badge-draft font-mono text-[11px]"
+                    th:text="${focusSwitchCounts[row.attemptId] + ' focus switches'}">3 focus switches</span>
+            </div>
           </td>
           <td class="text-right whitespace-nowrap">
             <a th:href="@{/teacher/attempts/{attemptId}/grade(attemptId=${row.attemptId})}"

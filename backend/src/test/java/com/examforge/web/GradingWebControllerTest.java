@@ -21,6 +21,10 @@ import com.examforge.attempt.AnswerPayload;
 import com.examforge.attempt.AttemptStatus;
 import com.examforge.attempt.GradingSource;
 import com.examforge.attempt.GradingStatus;
+import com.examforge.attempt.activity.AttemptActivityDtos.ActivityEventItem;
+import com.examforge.attempt.activity.AttemptActivityDtos.ActivityEventsResponse;
+import com.examforge.attempt.activity.AttemptActivityEventType;
+import com.examforge.attempt.activity.AttemptActivityService;
 import com.examforge.common.exception.BadRequestException;
 import com.examforge.common.exception.ConflictException;
 import com.examforge.common.exception.ForbiddenException;
@@ -46,6 +50,7 @@ import com.examforge.user.Role;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -71,6 +76,9 @@ class GradingWebControllerTest {
     @MockitoBean
     ExamAccessPolicy examAccessPolicy;
 
+    @MockitoBean
+    AttemptActivityService attemptActivityService;
+
     @Test
     void rendersSubmissionsAndGradeViewsWithSanitizedMarkdownAndJsStepper() throws Exception {
         AuthenticatedUser teacher = new AuthenticatedUser(7L, "t@examforge.local", Role.TEACHER);
@@ -91,21 +99,37 @@ class GradingWebControllerTest {
         when(examAccessPolicy.loadManageable(10L, teacher)).thenReturn(exam);
         when(manualGradingService.listSubmissions(eq(10L), any(), any(), any(), eq(teacher)))
                 .thenReturn(new PageResponse<>(List.of(row), 0, 20, 1, 1, "submittedAt,desc"));
+        when(attemptActivityService.countTabHiddenByAttemptIds(List.of(100L))).thenReturn(Map.of(100L, 3L));
 
         mvc.perform(get("/teacher/exams/10/submissions").with(authentication(authFor(teacher))))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string(containsString("Ada Lovelace")))
+                .andExpect(content().string(containsString("3 focus switches")))
                 .andExpect(content().string(containsString("Grade")));
 
         AttemptReviewResponse review = sampleReview();
         when(manualGradingService.getAttemptReview(100L, teacher)).thenReturn(review);
+        when(attemptActivityService.getEvents(100L, teacher))
+                .thenReturn(new ActivityEventsResponse(
+                        100L,
+                        3L,
+                        1L,
+                        0L,
+                        List.of(new ActivityEventItem(
+                                1L,
+                                AttemptActivityEventType.TAB_HIDDEN,
+                                Instant.parse("2026-12-01T08:40:00Z"),
+                                Instant.parse("2026-12-01T08:40:01Z"),
+                                Map.of("source", "visibilitychange")))));
 
         mvc.perform(get("/teacher/attempts/100/grade").with(authentication(authFor(teacher))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<strong>ACID</strong>")))
                 .andExpect(content().string(not(containsString("alert(1)"))))
                 .andExpect(content().string(containsString("Atomicity and Isolation")))
+                .andExpect(content().string(containsString("Activity Timeline")))
+                .andExpect(content().string(containsString("TAB_HIDDEN")))
                 .andExpect(content().string(containsString("/js/grading.js")));
 
         mvc.perform(get("/js/grading.js"))

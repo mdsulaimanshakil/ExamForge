@@ -189,6 +189,27 @@
             method="post"
             class="hidden">
       </form>
+
+      <!-- Collapsible Activity Timeline Panel -->
+      <details th:if="${activitySummary != null}" class="ef-card p-5 space-y-3" data-ef-activity-timeline>
+        <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-foreground select-none">
+          <span>Activity Timeline</span>
+          <span class="font-mono text-xs font-normal text-muted-foreground"
+                th:text="${activitySummary.tabHiddenCount + ' focus switches · ' + activitySummary.windowBlurCount + ' blurs · ' + activitySummary.copyPasteCount + ' copy/paste'}">
+            0 focus switches · 0 blurs · 0 copy/paste
+          </span>
+        </summary>
+        <div th:if="${#lists.isEmpty(activitySummary.events)}" class="pt-2 text-xs text-muted-foreground">
+          No focus or clipboard signals were recorded for this attempt.
+        </div>
+        <div th:unless="${#lists.isEmpty(activitySummary.events)}" class="divide-y divide-border pt-2">
+          <div th:each="ev : ${activitySummary.events}" class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="ef-badge ef-badge-draft font-mono" th:text="${ev.eventType}">TAB_HIDDEN</span>
+            <span class="font-mono text-muted-foreground"
+                  th:text="${#temporals.format(ev.serverReceivedAt, 'yyyy-MM-dd HH:mm:ss') + ' UTC'}">2026-12-01 09:00:00 UTC</span>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 
