@@ -382,6 +382,7 @@ sequenceDiagram
 ### 6.4 Cloud Deployment & GitHub Actions Pipeline (`.github/workflows/`)
 
 - **Primary PaaS (`render.yaml` Blueprint):** Provisions managed PostgreSQL (`examforge-db`) and Docker Web Service (`examforge`, `SPRING_PROFILES_ACTIVE=prod,demo`, `COOKIE_SECURE=true`, auto-generated `JWT_SECRET` & `ADMIN_PASSWORD`), deployed live at `https://examforge-7mk4.onrender.com` with `autoDeploy: false` so CI controls production rollouts.
+- **Secondary PaaS (Railway via `Dockerfile` + `railway.toml`):** Deployed live at `https://examforge-production-592e1533.up.railway.app` backed by Railway Managed PostgreSQL, `/api/actuator/health/readiness` healthchecks, and `CloudPlatformEnvironmentPostProcessor` bridging `DATABASE_URL` / `RAILWAY_PUBLIC_DOMAIN` into Spring Boot properties.
 - **`ci.yml` Jobs:**
   1. `pr-title`: Enforces Conventional Commits scope & lowercase subject on PRs.
   2. `backend`: JDK 21 Spotless check, Maven Surefire unit tests, Failsafe `*IT` against Testcontainers PostgreSQL 17, JaCoCo gate (`>= 70%` overall, `>= 90%` on `com/examforge/grading/engine`).
@@ -401,7 +402,7 @@ sequenceDiagram
 2. **Rollback Drill Procedure (`CICD-16`):**
    - `release.yml` defines a `workflow_dispatch` input `tag` (`Existing tag to (re)deploy, e.g. v0.9.0-rc.1`).
    - When dispatched against a prior GHCR image tag (`DEPLOY_ENABLED=true` for VPS targets), `deploy-production` rewrites `APP_TAG=${TAG}` in `/opt/examforge/.env`, pulls that immutable GHCR tag (`docker compose -f docker-compose.prod.yml pull && up -d --remove-orphans`), and verifies `${{ vars.APP_BASE_URL }}/api/actuator/health/readiness` returns `{"status":"UP"}`.
-   - **Pre-`v1.0.0` Rollback Drill Status:** GHCR image artifacts (`v0.2.0`, `v0.3.0`, `v0.9.0-rc.1`) and Render auto-deploy (`47498145781`) are verified; live `workflow_dispatch` rollback drill capture & 2nd cloud platform URL are scheduled during Checkpoint R8 / final RC verification.
+   - **Live Multi-Platform Status:** GHCR image artifacts (`v0.2.0`, `v0.3.0`, `v0.9.0-rc.1`), live Render primary (`https://examforge-7mk4.onrender.com`), and live Railway secondary (`https://examforge-production-592e1533.up.railway.app`) are active; live `workflow_dispatch` rollback drill evidence is captured during Checkpoint R8 / final release verification.
 
 ---
 
