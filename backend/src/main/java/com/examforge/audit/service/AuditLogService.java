@@ -61,13 +61,7 @@ public class AuditLogService {
     }
 
     public PageResponse<AuditLogResponse> search(
-            Long actorId,
-            String actor,
-            String action,
-            String entityType,
-            Instant from,
-            Instant to,
-            Pageable pageable) {
+            Long actorId, String actor, String action, String entityType, Instant from, Instant to, Pageable pageable) {
         Pageable safe = Pageables.sanitize(pageable, SORT_FIELDS, DEFAULT_SORT);
         Specification<AuditLog> spec = AuditLogSpecifications.filter(actorId, actor, action, entityType, from, to);
         Page<AuditLog> page = auditLogRepository.findAll(spec, safe);
