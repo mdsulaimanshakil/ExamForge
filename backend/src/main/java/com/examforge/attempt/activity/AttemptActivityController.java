@@ -42,4 +42,3 @@ public class AttemptActivityController {
         return ResponseEntity.ok(attemptActivityService.getEvents(attemptId, currentUser));
     }
 }
-

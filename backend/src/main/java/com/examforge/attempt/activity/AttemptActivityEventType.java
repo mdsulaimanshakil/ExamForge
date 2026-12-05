@@ -7,4 +7,3 @@ public enum AttemptActivityEventType {
     COPY_ATTEMPT,
     PASTE_ATTEMPT
 }
-

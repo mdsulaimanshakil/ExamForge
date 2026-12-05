@@ -18,4 +18,3 @@ public interface AttemptActivityEventRepository extends JpaRepository<AttemptAct
     List<Object[]> countByAttemptIdsAndEventType(
             @Param("attemptIds") Collection<Long> attemptIds, @Param("eventType") AttemptActivityEventType eventType);
 }
-

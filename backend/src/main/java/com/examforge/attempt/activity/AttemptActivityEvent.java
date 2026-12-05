@@ -78,4 +78,3 @@ public class AttemptActivityEvent {
         return metadataJson;
     }
 }
-
