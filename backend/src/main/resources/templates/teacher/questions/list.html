@@ -4,8 +4,8 @@
 <section class="space-y-6">
   <div th:replace="~{fragments/components :: pageHeader('Question bank', 'Create, filter, preview, and organize reusable exam questions.', ~{::#q-actions})}"></div>
   <div id="q-actions" class="flex flex-wrap items-center gap-2">
-    <a th:href="@{/teacher/questions/import}" class="ef-btn-outline" title="Bulk import CSV (M11)">Import CSV</a>
-    <a th:href="@{/api/v1/questions/export}" class="ef-btn-outline" title="Export CSV (M11)">Export CSV</a>
+    <button type="button" class="ef-btn-outline" onclick="document.getElementById('import-csv-modal').classList.remove('hidden')">Import CSV</button>
+    <a th:href="@{/api/v1/questions/export}" class="ef-btn-outline">Export CSV</a>
     <a th:href="@{/teacher/questions/new}" class="ef-btn-primary">New question</a>
   </div>
 
@@ -49,6 +49,44 @@
 
   <div th:replace="~{teacher/questions/table-fragment :: questionTable}"></div>
   <div id="question-preview-modal"></div>
+
+  <!-- Bulk CSV Import Modal (M11) -->
+  <div id="import-csv-modal" role="dialog" aria-modal="true"
+       th:class="${param.import != null or importResult != null} ? 'ef-modal-backdrop' : 'ef-modal-backdrop hidden'">
+    <div class="ef-card w-full max-w-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Bulk Import Questions (CSV)</h2>
+        <a th:href="@{/api/v1/questions/import/template}" class="ef-btn-outline text-xs">Download Template</a>
+      </div>
+      <p class="text-xs text-muted-foreground">Run a dry-run first to validate rows. Imports are atomic: any error rolls back all rows.</p>
+
+      <div th:if="${importResult != null}" class="space-y-3">
+        <div th:if="${importResult.errorCount == 0}" class="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs text-success">
+          Dry-run passed: <strong th:text="${importResult.validCount}">0</strong> valid row(s) ready to commit.
+        </div>
+        <div th:if="${importResult.errorCount > 0}" class="max-h-48 overflow-y-auto ef-table-wrap">
+          <table class="ef-table text-xs">
+            <thead><tr><th>Row</th><th>Column</th><th>Error</th></tr></thead>
+            <tbody>
+              <tr th:each="err : ${importResult.errors}">
+                <td class="font-mono" th:text="${err.rowNumber}">1</td>
+                <td class="font-mono" th:text="${err.column}">col</td>
+                <td class="text-destructive" th:text="${err.message}">err</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <form th:action="@{/teacher/questions/import}" method="post" enctype="multipart/form-data" class="space-y-4">
+        <input type="file" name="file" accept=".csv,text/csv" required class="ef-input text-xs" />
+        <div class="flex justify-end gap-2">
+          <button type="button" class="ef-btn-secondary" onclick="document.getElementById('import-csv-modal').classList.add('hidden')">Close</button>
+          <button type="submit" name="dryRun" value="true" class="ef-btn-outline">Validate (Dry Run)</button>
+          <button type="submit" name="dryRun" value="false" class="ef-btn-primary">Commit Import</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </section>
 </html>
-
