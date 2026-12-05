@@ -48,12 +48,13 @@ public class AuditEventListener {
                     ? AuditActions.ATTEMPT_AUTO_SUBMITTED
                     : AuditActions.ATTEMPT_SUBMITTED;
             Map<String, Object> details = Map.of(
-                    "examId", event.examId(), "gradingStatus", event.gradingStatus().name());
-            auditLogService.record(
-                    event.studentId(), action, "ATTEMPT", String.valueOf(event.attemptId()), details);
+                    "examId",
+                    event.examId(),
+                    "gradingStatus",
+                    event.gradingStatus().name());
+            auditLogService.record(event.studentId(), action, "ATTEMPT", String.valueOf(event.attemptId()), details);
         } catch (Exception ex) {
             log.warn("Failed recording AttemptSubmittedEvent attemptId={}: {}", event.attemptId(), ex.getMessage(), ex);
         }
     }
 }
-

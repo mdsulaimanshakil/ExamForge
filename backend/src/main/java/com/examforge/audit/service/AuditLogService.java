@@ -56,8 +56,7 @@ public class AuditLogService {
         String ipAddress = resolveClientIp();
         Map<String, Object> sanitized = sanitizeDetails(details);
         Instant now = clock.instant();
-        AuditLog entry =
-                new AuditLog(actorId, actorEmail, action, entityType, entityId, sanitized, ipAddress, now);
+        AuditLog entry = new AuditLog(actorId, actorEmail, action, entityType, entityId, sanitized, ipAddress, now);
         return AuditLogResponse.from(auditLogRepository.save(entry));
     }
 

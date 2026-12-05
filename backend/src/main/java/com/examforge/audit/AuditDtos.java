@@ -62,4 +62,3 @@ public final class AuditDtos {
                 .replace("\r", "\\r");
     }
 }
-

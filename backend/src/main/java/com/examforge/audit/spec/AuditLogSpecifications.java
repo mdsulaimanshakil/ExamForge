@@ -25,7 +25,8 @@ public final class AuditLogSpecifications {
                 predicates.add(cb.like(cb.lower(cb.coalesce(root.get("actorEmail"), "")), pattern));
             }
             if (action != null && !action.isBlank()) {
-                predicates.add(cb.equal(cb.upper(root.get("action")), action.trim().toUpperCase(Locale.ROOT)));
+                String normalized = action.trim().toUpperCase(Locale.ROOT);
+                predicates.add(cb.equal(cb.upper(root.get("action")), normalized));
             }
             if (entityType != null && !entityType.isBlank()) {
                 String normalized = entityType.trim().toUpperCase(Locale.ROOT);
@@ -41,4 +42,3 @@ public final class AuditLogSpecifications {
         };
     }
 }
-

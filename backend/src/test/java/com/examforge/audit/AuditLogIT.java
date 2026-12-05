@@ -95,9 +95,7 @@ class AuditLogIT extends AbstractIntegrationTest {
                         null,
                         new BigDecimal("2.00"),
                         List.of(),
-                        List.of(
-                                new QuestionOptionRequest("HTTPS", true),
-                                new QuestionOptionRequest("Telnet", false)),
+                        List.of(new QuestionOptionRequest("HTTPS", true), new QuestionOptionRequest("Telnet", false)),
                         null,
                         null,
                         null,

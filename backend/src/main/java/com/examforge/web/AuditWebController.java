@@ -23,8 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @PreAuthorize("hasRole('ADMIN')")
 public class AuditWebController {
 
-    private static final List<String> ENTITY_TYPES =
-            List.of("USER", "EXAM", "EXAM_QUESTION", "ATTEMPT", "QUESTION");
+    private static final List<String> ENTITY_TYPES = List.of("USER", "EXAM", "EXAM_QUESTION", "ATTEMPT", "QUESTION");
 
     private final AuditLogService auditLogService;
 
@@ -73,4 +72,3 @@ public class AuditWebController {
         }
     }
 }
-
