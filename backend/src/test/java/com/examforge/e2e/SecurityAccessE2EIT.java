@@ -90,20 +90,24 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
             assertThat(response.statusCode())
                     .as("Unauthenticated %s should redirect to login", protectedPath)
                     .isEqualTo(302);
-            assertThat(response.headers().firstValue("Location").orElse("")).contains("/login");
+            var headers = response.headers();
+            String location = headers.firstValue("Location").orElse("");
+            assertThat(location).contains("/login");
         }
     }
 
     private void assertAccessiblePage(HtmlPage page, String route) {
-        assertThat(statusCode(page)).as("Status code for %s", route).isEqualTo(200);
+        assertThat(statusCode(page)).isEqualTo(200);
         DomElement html = page.getDocumentElement();
-        assertThat(html.getAttribute("lang").toLowerCase()).as("<html lang> on %s", route).startsWith("en");
-        assertThat(page.getTitleText().trim()).as("Non-empty <title> on %s", route).isNotEmpty();
-        assertThat(page.getElementsByTagName("main")).as("Single <main> landmark on %s", route).hasSize(1);
-        assertThat(page.getElementsByTagName("h1")).as("At least one <h1> heading on %s", route).isNotEmpty();
+        String lang = html.getAttribute("lang").toLowerCase();
+        assertThat(lang).startsWith("en");
+        String title = page.getTitleText().trim();
+        assertThat(title).isNotEmpty();
+        assertThat(page.getElementsByTagName("main")).hasSize(1);
+        assertThat(page.getElementsByTagName("h1")).isNotEmpty();
 
         for (DomElement img : page.getElementsByTagName("img")) {
-            assertThat(img.hasAttribute("alt")).as("Image alt attribute missing on %s", route).isTrue();
+            assertThat(img.hasAttribute("alt")).isTrue();
         }
 
         Set<String> labeledIds = collectLabelForTargets(page);
@@ -142,7 +146,8 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
         String name = control.getAttribute("name");
         String id = control.getAttribute("id");
         String msg = "Visible control <" + control.getTagName() + " name='" + name + "' id='" + id + "'> on " + route;
-        assertThat(hasAccessibleName(control, labeledIds)).as(msg).isTrue();
+        boolean labeled = hasAccessibleName(control, labeledIds);
+        assertThat(labeled).as(msg).isTrue();
     }
 
     private boolean isHiddenControl(DomElement element) {

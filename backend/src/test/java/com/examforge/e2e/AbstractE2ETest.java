@@ -141,16 +141,14 @@ public abstract class AbstractE2ETest {
     }
 
     protected HtmlPage submitPostWithCsrf(
-            WebClient client, HtmlPage page, String actionPath, Map<String, String> fields)
-            throws IOException {
+            WebClient client, HtmlPage page, String actionPath, Map<String, String> fields) throws IOException {
         List<NameValuePair> params = new ArrayList<>();
         fields.forEach((key, value) -> params.add(new NameValuePair(key, value)));
         return submitPostWithCsrf(client, page, actionPath, params);
     }
 
     protected HtmlPage submitPostWithCsrf(
-            WebClient client, HtmlPage page, String actionPath, List<NameValuePair> fields)
-            throws IOException {
+            WebClient client, HtmlPage page, String actionPath, List<NameValuePair> fields) throws IOException {
         String csrfToken = extractCsrfToken(client, page, actionPath);
         List<NameValuePair> payload = new ArrayList<>(fields);
         if (csrfToken != null && !csrfToken.isBlank()) {
@@ -188,14 +186,17 @@ public abstract class AbstractE2ETest {
             }
         }
         var xsrfCookie = client.getCookieManager().getCookie("XSRF-TOKEN");
-        if (xsrfCookie != null && xsrfCookie.getValue() != null && !xsrfCookie.getValue().isBlank()) {
+        if (xsrfCookie != null
+                && xsrfCookie.getValue() != null
+                && !xsrfCookie.getValue().isBlank()) {
             return xsrfCookie.getValue();
         }
         return null;
     }
 
     protected String loginViaApi(String email, String password) throws IOException, InterruptedException {
-        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        HttpClient http =
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         String body = "{\"email\":\"" + escapeJson(email) + "\",\"password\":\"" + escapeJson(password) + "\"}";
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url("/api/v1/auth/login")))
@@ -207,12 +208,15 @@ public abstract class AbstractE2ETest {
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         assertThat(response.statusCode()).isEqualTo(200);
         Matcher matcher = ACCESS_TOKEN_PATTERN.matcher(response.body());
-        assertThat(matcher.find()).as("API login response should include accessToken").isTrue();
+        assertThat(matcher.find())
+                .as("API login response should include accessToken")
+                .isTrue();
         return matcher.group(1);
     }
 
     protected HttpResponse<String> apiGet(String path, String bearerToken) throws IOException, InterruptedException {
-        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        HttpClient http =
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(url(path)))
                 .timeout(Duration.ofSeconds(10))
