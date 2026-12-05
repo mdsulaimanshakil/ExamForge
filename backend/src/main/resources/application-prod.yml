@@ -2,9 +2,9 @@
 # the application fails fast at startup if one is missing.
 spring:
   datasource:
-    url: ${DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:examforge}}}
-    username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME}}
-    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}
+    url: ${DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:${PGHOST:localhost}}:${DB_PORT:${PGPORT:5432}}/${DB_NAME:${PGDATABASE:examforge}}}}
+    username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME:${PGUSER}}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:${PGPASSWORD}}}
     hikari:
       maximum-pool-size: 15
 
