@@ -2,6 +2,8 @@
   const DEBOUNCE_MS = 1500;
   const PERIODIC_FLUSH_MS = 15000;
   const TIMER_TICK_MS = 500;
+  const ACTIVITY_THROTTLE_MS = 5000;
+  const MAX_ACTIVITY_SIGNALS = 200;
   const BACKOFF_MS = [2000, 4000, 8000, 16000, 30000];
 
   function readCookie(name) {
@@ -104,6 +106,8 @@
     let debounceTimer = null;
     let retryTimer = null;
     let retryAttempt = 0;
+    let lastActivitySentAtMs = 0;
+    let activitySignalsSent = 0;
 
     // Seed initial state from server bootstrap
     for (const q of bootstrap.questions || []) {
@@ -203,6 +207,32 @@
         saveIndicator.classList.add("border-warning/50", "text-warning");
       } else if (tone === "error") {
         saveIndicator.classList.add("border-destructive/50", "text-destructive");
+      }
+    }
+
+    function sendActivitySignal(eventType) {
+      if (isLocked || isSubmitting || activitySignalsSent >= MAX_ACTIVITY_SIGNALS) return;
+      if (navigator.onLine === false) return;
+      const now = Date.now();
+      if (now - lastActivitySentAtMs < ACTIVITY_THROTTLE_MS) return;
+
+      lastActivitySentAtMs = now;
+      activitySignalsSent += 1;
+
+      try {
+        fetch(`${bootstrap.apiBase}/events`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: buildHeaders(),
+          keepalive: true,
+          body: JSON.stringify({
+            eventType,
+            clientTimestamp: new Date(now).toISOString(),
+            metadata: { questionIndex: currentIndex + 1 },
+          }),
+        }).catch(() => {});
+      } catch {
+        // Non-invasive telemetry must never disrupt answering or autosave
       }
     }
 
@@ -731,6 +761,21 @@
         }
       }
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden === true) {
+        sendActivitySignal("TAB_HIDDEN");
+      }
+    });
+    window.addEventListener("blur", () => {
+      window.setTimeout(() => {
+        if (!document.hidden) {
+          sendActivitySignal("WINDOW_BLUR");
+        }
+      }, 50);
+    });
+    document.addEventListener("copy", () => sendActivitySignal("COPY_ATTEMPT"));
+    document.addEventListener("paste", () => sendActivitySignal("PASTE_ATTEMPT"));
 
     showQuestion(0, false);
     setOfflineUi(navigator.onLine === false);

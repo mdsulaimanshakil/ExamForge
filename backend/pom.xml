@@ -38,6 +38,11 @@
 
         <!-- JUnit tag groups excluded by default; the CI e2e job overrides with -Dtest.excluded.groups=none -->
         <test.excluded.groups>e2e</test.excluded.groups>
+        <argLine></argLine>
+        <e2e.baseUrl></e2e.baseUrl>
+        <examforge.e2e.baseUrl></examforge.e2e.baseUrl>
+        <e2e.adminEmail></e2e.adminEmail>
+        <e2e.adminPassword></e2e.adminPassword>
     </properties>
 
     <dependencies>
@@ -207,6 +212,12 @@
                         <include>**/*IT.java</include>
                     </includes>
                     <excludedGroups>${test.excluded.groups}</excludedGroups>
+                    <systemPropertyVariables>
+                        <e2e.baseUrl>${e2e.baseUrl}</e2e.baseUrl>
+                        <examforge.e2e.baseUrl>${examforge.e2e.baseUrl}</examforge.e2e.baseUrl>
+                        <e2e.adminEmail>${e2e.adminEmail}</e2e.adminEmail>
+                        <e2e.adminPassword>${e2e.adminPassword}</e2e.adminPassword>
+                    </systemPropertyVariables>
                 </configuration>
                 <executions>
                     <execution>

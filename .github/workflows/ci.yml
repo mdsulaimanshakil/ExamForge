@@ -227,7 +227,7 @@ jobs:
         env:
           ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
         run: >
-          ./mvnw -B -ntp failsafe:integration-test failsafe:verify
+          ./mvnw -B -ntp test-compile failsafe:integration-test failsafe:verify
           -Dgroups=e2e -Dtest.excluded.groups=none
           -De2e.baseUrl=http://localhost:8080
           -De2e.adminPassword="$ADMIN_PASSWORD"

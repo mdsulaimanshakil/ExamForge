@@ -3,6 +3,8 @@ package com.examforge.web;
 import com.examforge.attempt.AnswerOutcome;
 import com.examforge.attempt.AnswerPayload;
 import com.examforge.attempt.GradingStatus;
+import com.examforge.attempt.activity.AttemptActivityDtos.ActivityEventsResponse;
+import com.examforge.attempt.activity.AttemptActivityService;
 import com.examforge.common.exception.BadRequestException;
 import com.examforge.common.exception.ConflictException;
 import com.examforge.common.web.MarkdownService;
@@ -45,14 +47,17 @@ public class GradingWebController {
 
     private final ManualGradingService manualGradingService;
     private final ExamAccessPolicy examAccessPolicy;
+    private final AttemptActivityService attemptActivityService;
     private final MarkdownService markdownService;
 
     public GradingWebController(
             ManualGradingService manualGradingService,
             ExamAccessPolicy examAccessPolicy,
+            AttemptActivityService attemptActivityService,
             MarkdownService markdownService) {
         this.manualGradingService = manualGradingService;
         this.examAccessPolicy = examAccessPolicy;
+        this.attemptActivityService = attemptActivityService;
         this.markdownService = markdownService;
     }
 
@@ -67,9 +72,13 @@ public class GradingWebController {
         Exam exam = examAccessPolicy.loadManageable(examId, user);
         PageResponse<SubmissionRow> page =
                 manualGradingService.listSubmissions(examId, gradingStatus, q, pageable, user);
+        List<Long> attemptIds =
+                page.content().stream().map(SubmissionRow::attemptId).toList();
+        Map<Long, Long> focusSwitchCounts = attemptActivityService.countTabHiddenByAttemptIds(attemptIds);
 
         model.addAttribute("exam", exam);
         model.addAttribute("page", page);
+        model.addAttribute("focusSwitchCounts", focusSwitchCounts);
         model.addAttribute("gradingStatus", gradingStatus);
         model.addAttribute("q", q);
         model.addAttribute("pendingStatus", GradingStatus.PENDING_REVIEW);
@@ -80,7 +89,7 @@ public class GradingWebController {
     @GetMapping("/teacher/attempts/{attemptId}/grade")
     public String gradeView(@PathVariable Long attemptId, @CurrentUser AuthenticatedUser user, Model model) {
         AttemptReviewResponse review = manualGradingService.getAttemptReview(attemptId, user);
-        populateGradeModel(model, review, null);
+        populateGradeModel(model, review, null, user);
         return "teacher/grading/grade";
     }
 
@@ -109,7 +118,7 @@ public class GradingWebController {
         } catch (BadRequestException | ConflictException ex) {
             AttemptReviewResponse review = manualGradingService.getAttemptReview(attemptId, user);
             model.addAttribute("errorMessage", ex.getMessage());
-            populateGradeModel(model, review, form);
+            populateGradeModel(model, review, form, user);
             return "teacher/grading/grade";
         }
     }
@@ -136,7 +145,8 @@ public class GradingWebController {
         }
     }
 
-    private void populateGradeModel(Model model, AttemptReviewResponse review, ManualGradingForm submittedForm) {
+    private void populateGradeModel(
+            Model model, AttemptReviewResponse review, ManualGradingForm submittedForm, AuthenticatedUser user) {
         List<ReviewAnswerItem> shortAnswerItems = review.answers().stream()
                 .filter(a -> a.type() == QuestionType.SHORT_ANSWER)
                 .toList();
@@ -178,6 +188,7 @@ public class GradingWebController {
         }
         form.setGrades(entries);
 
+        ActivityEventsResponse activitySummary = attemptActivityService.getEvents(review.attemptId(), user);
         model.addAttribute("review", review);
         model.addAttribute("shortAnswerItems", shortAnswerItems);
         model.addAttribute("autoGradedItems", autoGradedItems);
@@ -186,6 +197,7 @@ public class GradingWebController {
         model.addAttribute("renderedRefAnswers", renderedRefAnswers);
         model.addAttribute("formattedAnswers", formattedAnswers);
         model.addAttribute("gradingForm", form);
+        model.addAttribute("activitySummary", activitySummary);
     }
 
     private static String formatAnswerPayload(ReviewAnswerItem item) {
