@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activeNav}, ~{::section})}">
+<section class="space-y-6">
+  <div th:replace="~{fragments/components :: pageHeader(${pageTitle}, 'Role overview and live activity summary', ~{::#dash-cta})}"></div>
+  <div id="dash-cta" class="flex items-center gap-2">
+    <a th:if="${dashboardRole == 'ADMIN'}" th:href="@{/admin/users}" class="ef-btn-primary text-xs">Manage Users</a>
+    <a th:if="${dashboardRole == 'TEACHER'}" th:href="@{/teacher/exams/new}" class="ef-btn-primary text-xs">+ Create Exam</a>
+    <a th:if="${dashboardRole == 'STUDENT'}" th:href="@{/student/exams}" class="ef-btn-primary text-xs">Browse Exams</a>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <th:block th:if="${dashboardRole == 'ADMIN'}">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Total Users</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${admin.usersByRole.total}">0</p><p class="text-xs text-muted-foreground mt-1" th:text="${admin.usersByRole.teachers + ' teachers · ' + admin.usersByRole.students + ' students'}">0 · 0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Live Exams</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${admin.liveExams}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Attempts Today</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${admin.attemptsToday}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Overall Pass Rate</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${admin.overallPassRate != null ? admin.overallPassRate + '%' : '0%'}">0%</p></div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a th:href="@{/admin/users}" class="ef-btn-outline text-xs">Manage Users</a>
+      <a th:href="@{/teacher/subjects}" class="ef-btn-outline text-xs">Manage Subjects</a>
+      <a th:href="@{/admin/audit}" class="ef-btn-outline text-xs">Audit Log</a>
+      <a th:href="@{/admin/analytics}" class="ef-btn-outline text-xs">Analytics</a>
+    </div>
+    <div class="ef-card p-5 space-y-3">
+      <h2 class="text-sm font-semibold">Recent Audit Activity</h2>
+      <p th:if="${#lists.isEmpty(admin.recentAuditLogs)}" class="text-xs text-muted-foreground">No audit events recorded yet.</p>
+      <ul th:unless="${#lists.isEmpty(admin.recentAuditLogs)}" class="divide-y divide-border text-xs">
+        <li th:each="log : ${admin.recentAuditLogs}" class="py-2 flex items-center justify-between gap-2">
+          <span><strong class="font-mono" th:text="${log.action}">ACTION</strong> · <span th:text="${log.entityType + ' #' + log.entityId}">USER</span> by <span class="text-muted-foreground" th:text="${log.actorEmail}">admin</span></span>
+          <span class="font-mono text-muted-foreground" th:text="${#temporals.format(log.createdAt, 'MM-dd HH:mm')}">00:00</span>
+        </li>
+      </ul>
+    </div>
+  </th:block>
+
+  <!-- TEACHER DASHBOARD -->
+  <th:block th:if="${dashboardRole == 'TEACHER'}">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Active Exams</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${teacher.activeExamCount}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Question Bank</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${teacher.ownQuestionCount}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Pending Reviews</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${teacher.pendingReviews}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Avg Score (30d)</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${teacher.avgScoreLast30d != null ? teacher.avgScoreLast30d + '%' : '-'}">-</p></div>
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="ef-card p-5 space-y-3">
+        <h2 class="text-sm font-semibold">Live &amp; Upcoming Exams</h2>
+        <p th:if="${#lists.isEmpty(teacher.liveAndUpcomingExams)}" class="text-xs text-muted-foreground">No live or upcoming exams. Create a new exam to get started.</p>
+        <ul th:unless="${#lists.isEmpty(teacher.liveAndUpcomingExams)}" class="divide-y divide-border text-sm">
+          <li th:each="ex : ${teacher.liveAndUpcomingExams}" class="py-2 flex items-center justify-between gap-2">
+            <a th:href="@{/teacher/exams/{id}(id=${ex.examId})}" class="font-medium hover:underline truncate" th:text="${ex.title}">Exam</a>
+            <span class="ef-badge ef-badge-upcoming font-mono text-[11px]" th:text="${ex.availability}">LIVE</span>
+          </li>
+        </ul>
+      </div>
+      <div class="ef-card p-5 space-y-3">
+        <h2 class="text-sm font-semibold">Needs Manual Grading</h2>
+        <p th:if="${#lists.isEmpty(teacher.needsGrading)}" class="text-xs text-muted-foreground">All submitted attempts are graded.</p>
+        <ul th:unless="${#lists.isEmpty(teacher.needsGrading)}" class="divide-y divide-border text-sm">
+          <li th:each="item : ${teacher.needsGrading}" class="py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0"><p class="truncate font-medium" th:text="${item.examTitle}">Exam</p><p class="text-xs text-muted-foreground" th:text="${item.studentName}">Student</p></div>
+            <a th:href="@{/teacher/exams/{id}/submissions(id=${item.examId})}" class="ef-btn-outline text-xs px-2.5 py-1">Grade Now</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </th:block>
+
+  <!-- STUDENT DASHBOARD -->
+  <th:block th:if="${dashboardRole == 'STUDENT'}">
+    <div th:if="${student.inProgressAttempt != null}" class="ef-card border-primary/40 bg-primary/5 p-5 flex items-center justify-between gap-4">
+      <div><p class="text-xs font-semibold uppercase text-primary">Exam In Progress</p><p class="text-base font-semibold" th:text="${student.inProgressAttempt.examTitle}">Active Exam</p></div>
+      <a th:href="@{/student/attempts/{id}(id=${student.inProgressAttempt.attemptId})}" class="ef-btn-primary text-xs">Resume Exam &rarr;</a>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Available Exams</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${student.availableExamsCount}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Exams Taken</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${student.examsTaken}">0</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Avg Score</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${student.averagePercentage != null ? student.averagePercentage + '%' : '-'}">-</p></div>
+      <div class="ef-card p-5"><p class="text-xs text-muted-foreground">Best Rank</p><p class="mt-1 text-2xl font-semibold font-mono" th:text="${student.bestRank != null ? '#' + student.bestRank : '-'}">-</p></div>
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="ef-card p-5 space-y-2">
+        <h2 class="text-sm font-semibold">Next Upcoming Exam</h2>
+        <p th:if="${student.nextUpcomingExam == null}" class="text-xs text-muted-foreground">No upcoming exams scheduled.</p>
+        <div th:if="${student.nextUpcomingExam != null}" class="text-sm space-y-1">
+          <p class="font-medium" th:text="${student.nextUpcomingExam.title}">Exam</p>
+          <p class="text-xs text-muted-foreground" th:text="${student.nextUpcomingExam.subjectName}">Subject</p>
+        </div>
+      </div>
+      <div class="ef-card p-5 space-y-3">
+        <h2 class="text-sm font-semibold">Recent Published Results</h2>
+        <p th:if="${#lists.isEmpty(student.recentPublishedResults)}" class="text-xs text-muted-foreground">No published results yet.</p>
+        <ul th:unless="${#lists.isEmpty(student.recentPublishedResults)}" class="divide-y divide-border text-sm">
+          <li th:each="res : ${student.recentPublishedResults}" class="py-2 flex items-center justify-between gap-2">
+            <a th:href="@{/student/results/{id}(id=${res.attemptId})}" class="font-medium hover:underline truncate" th:text="${res.examTitle}">Result</a>
+            <span class="font-mono text-xs" th:text="${res.percentage + '%'}">0%</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </th:block>
+</section>
+</html>
+

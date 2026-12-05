@@ -10,6 +10,8 @@ import com.examforge.question.dto.QuestionOptionRequest;
 import com.examforge.question.dto.QuestionRequest;
 import com.examforge.question.dto.QuestionResponse;
 import com.examforge.question.dto.QuestionSummary;
+import com.examforge.question.importexport.ImportExportDtos.CsvImportResult;
+import com.examforge.question.importexport.QuestionCsvService;
 import com.examforge.question.service.QuestionService;
 import com.examforge.security.AuthenticatedUser;
 import com.examforge.security.CurrentUser;
@@ -34,6 +36,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** Thymeleaf + HTMX controller for the teacher question bank and live-preview editor. */
@@ -45,12 +48,17 @@ public class QuestionWebController {
     private final QuestionService questionService;
     private final TaxonomyService taxonomyService;
     private final MarkdownService markdownService;
+    private final QuestionCsvService questionCsvService;
 
     public QuestionWebController(
-            QuestionService questionService, TaxonomyService taxonomyService, MarkdownService markdownService) {
+            QuestionService questionService,
+            TaxonomyService taxonomyService,
+            MarkdownService markdownService,
+            QuestionCsvService questionCsvService) {
         this.questionService = questionService;
         this.taxonomyService = taxonomyService;
         this.markdownService = markdownService;
+        this.questionCsvService = questionCsvService;
     }
 
     @GetMapping
@@ -177,6 +185,34 @@ public class QuestionWebController {
     @PostMapping("/{id}/duplicate")
     public String duplicate(@PathVariable Long id, @CurrentUser AuthenticatedUser user, RedirectAttributes redirect) {
         return runRowAction(() -> questionService.duplicate(id, user), "Question duplicated.", redirect);
+    }
+
+    @GetMapping("/import")
+    public String importPage() {
+        return "redirect:/teacher/questions?import=1";
+    }
+
+    @PostMapping("/import")
+    public String importCsv(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean dryRun,
+            @CurrentUser AuthenticatedUser user,
+            RedirectAttributes redirect) {
+        try {
+            CsvImportResult res = questionCsvService.importCsv(file, dryRun, user);
+            if (!dryRun && res.errorCount() == 0) {
+                redirect.addFlashAttribute("successMessage", "Imported " + res.importedCount() + " questions.");
+            } else {
+                redirect.addFlashAttribute("importResult", res);
+                if (res.errorCount() > 0) {
+                    redirect.addFlashAttribute(
+                            "errorMessage", res.errorCount() + " row error(s) found; zero rows committed.");
+                }
+            }
+        } catch (ApiException ex) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/teacher/questions";
     }
 
     private String runRowAction(Runnable action, String okMessage, RedirectAttributes redirect) {

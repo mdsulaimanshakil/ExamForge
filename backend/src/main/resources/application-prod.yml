@@ -2,9 +2,9 @@
 # the application fails fast at startup if one is missing.
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:examforge}}}
+    username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}
     hikari:
       maximum-pool-size: 15
 
@@ -13,7 +13,7 @@ examforge:
     jwt:
       secret: ${JWT_SECRET}
     refresh-cookie:
-      secure: ${REFRESH_COOKIE_SECURE:true}
+      secure: ${COOKIE_SECURE:${REFRESH_COOKIE_SECURE:true}}
 
 springdoc:
   api-docs:

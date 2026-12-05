@@ -30,7 +30,7 @@ spring:
     time-zone: UTC
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   shutdown: graceful
   forward-headers-strategy: framework
   error:
@@ -42,12 +42,15 @@ management:
     web:
       base-path: /api/actuator
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    tags:
+      application: examforge
   info:
     env:
       enabled: true
