@@ -48,4 +48,3 @@ public class DashboardWebController {
         return "dashboard/index";
     }
 }
-

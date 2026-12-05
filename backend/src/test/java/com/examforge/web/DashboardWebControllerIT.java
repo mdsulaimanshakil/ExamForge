@@ -112,4 +112,3 @@ class DashboardWebControllerIT extends AbstractIntegrationTest {
         return userRepository.save(user);
     }
 }
-
