@@ -76,7 +76,7 @@ ExamForge explicitly applies **12 Gang of Four (GoF) design patterns**: all **6 
 | 6 | **Bridge** | Structural | **Required** | `result/export/bridge/ExamResultReport.java` (`SummaryResultReport`, `DetailedResultReport`) ↔ `ReportFormatRenderer` (`CsvReportRenderer`, `PdfReportRenderer`) | `result/export/ResultExportBridgeUnitTest.java`, `result/export/ResultExportIT.java` |
 | 7 | **Strategy** | Behavioral | Bonus | `attempt/shuffle/ShuffleStrategy.java` (`NoOpShuffleStrategy`, `DeterministicSeedShuffleStrategy`) | `attempt/ShuffleAndDeadlineTest.java` |
 | 8 | **Observer** | Behavioral | Bonus | `notification/listener/NotificationEventListener.java`, `audit/listener/AuditEventListener.java` + `common/event/*` | `notification/NotificationEventListenerTest.java`, `audit/AuditLogIT.java` |
-| 9 | **State** | Behavioral | Bonus | `exam/ExamStatus.java` (`ExamService`), `attempt/AttemptStatus.java` (`AttemptFinalizer`) | `exam/ExamServiceIT.java`, `attempt/AttemptAutosaveAndSubmitIT.java` |
+| 9 | **State** | Behavioral | Bonus | `exam/ExamStatus.java` (`ExamService`), `attempt/AttemptStatus.java` (`AttemptFinalizer`) | `exam/ExamPublishAndLifecycleIT.java`, `attempt/AttemptAutosaveAndSubmitIT.java` |
 | 10 | **Chain of Responsibility** | Behavioral | Bonus | `security/SecurityConfig.java`, `common/web/RequestIdFilter.java`, `security/WebJwtSilentRefreshFilter.java`, `security/MdcUserIdFilter.java` | `security/SecurityChainIT.java`, `security/AccessControlMatrixIT.java` |
 | 11 | **Facade** | Structural | Bonus | `analytics/service/AnalyticsService.java` | `analytics/service/AnalyticsServiceUnitTest.java`, `web/AnalyticsWebControllerIT.java` |
 | 12 | **Template Method** | Behavioral | Bonus | `question/importexport/AbstractCsvProcessor.java` (`QuestionCsvService.java`); `support/AbstractIntegrationTest.java`, `e2e/AbstractE2ETest.java` | `question/importexport/QuestionImportExportIT.java` |
@@ -104,8 +104,9 @@ classDiagram
         +forExamCancelled(recipientId, event) Notification
         +forSubmissionReceived(event) Notification
         +forGradingRequired(event) Notification
-        +forResultsPublished(recipientId, event) Notification
-        +forExamReminder(recipientId, exam, leadTime) Notification
+        +forResultsPublished(studentId, event) Notification
+        +forReminder(recipientId, exam, kind, leadTime) Notification
+        +forAnnouncement(recipientId, examId, examTitle, title, message) Notification
     }
     class QuestionSnapshotFlyweightCache {
         -int MAX_ENTRIES = 256
@@ -234,8 +235,8 @@ classDiagram
         #parseCsvRows(file, requiredHeaders)
     }
     class QuestionCsvService {
-        +importCsv(file, dryRun, teacherId)
-        +exportCsv(filter, teacherId)
+        +importCsv(file, dryRun, currentUser)
+        +exportCsv(filter, currentUser)
         #validateAndProcessRow(record, rowNumber, errors)
     }
     AbstractCsvProcessor <|-- QuestionCsvService
@@ -244,7 +245,9 @@ classDiagram
         +getAdminDashboard()
         +getTeacherDashboard(teacherId)
         +getStudentDashboard(studentId)
-        +getExamAnalytics(examId, user)
+        +getExamSummary(examId, user)
+        +getScoreDistribution(examId, bins, user)
+        +getQuestionItemAnalysis(examId, user)
     }
 ```
 
@@ -252,7 +255,7 @@ classDiagram
 8. **Observer (`NotificationEventListener` & `AuditEventListener`):** Both `@Component` listeners subscribe to `ExamPublishedEvent`, `ExamCancelledEvent`, `AttemptSubmittedEvent`, `AttemptsPendingReviewEvent`, `ResultsPublishedEvent`, and `AuditEvent` via `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` + `@Transactional(propagation = Propagation.REQUIRES_NEW)`. Notification/audit writes never roll back core exam/attempt transactions and never emit notifications for rolled-back transactions.
 9. **State (`ExamStatus` & `AttemptStatus`):** `ExamService` enforces legal transitions (`DRAFT -> PUBLISHED -> ARCHIVED` / `PUBLISHED -> CANCELLED -> ARCHIVED`, blocking question/mark edits after `PUBLISHED`), while `AttemptFinalizer` enforces `IN_PROGRESS -> SUBMITTED / AUTO_SUBMITTED` under row lock (voiding `IN_PROGRESS -> VOIDED` on exam cancel).
 10. **Chain of Responsibility (`SecurityConfig` & Servlet Filters):** `RequestIdFilter` populates request trace correlation; `@Order(1)` `/api/**` executes Bearer/cookie JWT parsing -> `MdcUserIdFilter` -> authorization -> `ProblemSecurityHandlers`; `@Order(2)` `/**` executes `WebJwtSilentRefreshFilter` -> `MdcUserIdFilter` -> CSRF verification -> authorization.
-11. **Facade (`AnalyticsService`):** Hides joins across `AnalyticsQueryRepository`, `ExamAccessPolicy`, `AnalyticsCalculator`, `AuditLog`, and `Notification` behind coarse-grained methods (`getAdminDashboard()`, `getTeacherDashboard()`, `getStudentDashboard()`, `getExamAnalytics()`), consumed identically by `AnalyticsController`, `DashboardController`, `AnalyticsWebController`, and `DashboardWebController`.
+11. **Facade (`AnalyticsService`):** Hides joins across `AnalyticsQueryRepository`, `ExamAccessPolicy`, `AnalyticsCalculator`, `AuditLog`, and `Notification` behind coarse-grained methods (`getAdminDashboard()`, `getTeacherDashboard()`, `getStudentDashboard()`, `getExamSummary()`, `getScoreDistribution()`, `getQuestionItemAnalysis()`), consumed identically by `AnalyticsController`, `DashboardController`, `AnalyticsWebController`, and `DashboardWebController`.
 12. **Template Method (`AbstractCsvProcessor<T>` + Test Harnesses):** `AbstractCsvProcessor.processUpload(...)` locks down invariant safety steps (<= 2 MB upload check, UTF-8 BOM handling, header verification, <= 500 row limit, formula neutralization) while delegating row parsing to `QuestionCsvService.validateAndProcessRow(...)`. Test infrastructure uses the same pattern via `AbstractIntegrationTest` and `AbstractE2ETest`.
 
 ---
@@ -399,3 +402,61 @@ sequenceDiagram
    - `release.yml` defines a `workflow_dispatch` input `tag` (`Existing tag to (re)deploy, e.g. v0.9.0-rc.1`).
    - When dispatched against a prior GHCR image tag (`DEPLOY_ENABLED=true` for VPS targets), `deploy-production` rewrites `APP_TAG=${TAG}` in `/opt/examforge/.env`, pulls that immutable GHCR tag (`docker compose -f docker-compose.prod.yml pull && up -d --remove-orphans`), and verifies `${{ vars.APP_BASE_URL }}/api/actuator/health/readiness` returns `{"status":"UP"}`.
    - **Pre-`v1.0.0` Rollback Drill Status:** GHCR image artifacts (`v0.2.0`, `v0.3.0`, `v0.9.0-rc.1`) and Render auto-deploy (`47498145781`) are verified; live `workflow_dispatch` rollback drill capture & 2nd cloud platform URL are scheduled during Checkpoint R8 / final RC verification.
+
+---
+
+## 7. Architecture Decision Records (ADRs 01–06)
+
+### ADR-01: Pure Java Spring Boot + Thymeleaf SSR + HTMX Monolith over Separate React/Node Stack
+- **Status:** Accepted
+- **Context:** A 3-developer team needed high feature velocity, type-safe form/API validation, end-to-end automated security checks, and single-command `docker compose up --build` deployment without maintaining dual build toolchains or CORS/BFF glue.
+- **Decision:** Build 100% of ExamForge UI (`/**`) and REST API (`/api/v1/**`) inside one Java 21 / Spring Boot 4.1.3 application (`backend/Dockerfile`) using Thymeleaf SSR, Tailwind CSS, HTMX 2 partial updates, Chart.js 4, and focused vanilla JS (`exam-taking.js`, `analytics-charts.js`).
+- **Consequences:** Single JAR artifact (~`eclipse-temurin:21-jre` runtime), zero Node/npm runtime dependencies, pure-Java Testcontainers + HtmlUnit E2E coverage, and simpler CD across Render and Docker Compose.
+
+### ADR-02: Dual-Chain Stateless JWT + HttpOnly Cookie Auth with Silent Refresh over Server `HttpSession`
+- **Status:** Accepted
+- **Context:** REST endpoints require standard `Authorization: Bearer` tokens, whereas browser UI routes require CSRF-protected forms, transparent token renewal during multi-hour exams, and zero sticky session storage across container restarts.
+- **Decision:** Configure two stateless `SecurityFilterChain` beans in `SecurityConfig`: `@Order(1) /api/**` (Bearer/cookie resolver via `CookieOrHeaderBearerTokenResolver`, CSRF disabled, JSON RFC 9457 `ProblemDetail` errors) and `@Order(2) /**` (CSRF via `CookieCsrfTokenRepository.withHttpOnlyFalse()`, `WebJwtSilentRefreshFilter` rotating SHA-256 `refresh_tokens` families via `HttpOnly` `Strict` cookies, HTML redirects).
+- **Consequences:** Horizontal scaling without Redis session replication, reuse detection across rotated refresh token families, and zero accidental exposure of access/refresh JWTs to JavaScript (`XSS` resilience).
+
+### ADR-03: Immutable JSONB `QuestionSnapshot` Freeze at Publish + Flyweight Cache
+- **Status:** Accepted
+- **Context:** Editing or deleting a question bank item after students have started or completed an exam would corrupt scoring fairness, historical breakdowns, and regrade determinism.
+- **Decision:** Freeze each assigned question into an immutable `QuestionSnapshot` JSONB column on `exam_questions` via `QuestionSnapshotFactory` at `PUBLISH` time, and cache per-exam immutable maps inside `QuestionSnapshotFlyweightCache` (`MAX_ENTRIES = 256`), stripping answer-key fields in `StudentQuestionDto` and `StudentResultProtectionProxy`.
+- **Consequences:** Historical exams stay reproducible forever, concurrent attempt reads share one flyweight map in memory, and answer-key corrections mutate only the frozen snapshot followed by explicit cache `evict(examId)` and regrade.
+
+### ADR-04: Pessimistic `FOR SHARE` / `FOR UPDATE` Row Locking + Monotonic `clientSeq` over Optimistic Retries
+- **Status:** Accepted
+- **Context:** Rapid exam autosaves, stale offline replay batches, manual student submission, and background 15-second `AttemptDeadlineSweeper` runs race on the same `exam_attempts` row.
+- **Decision:** Autosave transactions take `PESSIMISTIC_READ` (`SELECT ... FOR SHARE`) and drop the lock before triggering lazy finalization; finalization acquires `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) and persists status + score atomically; answer upserts enforce `clientSeq > stored.clientSeq`.
+- **Consequences:** Parallel autosaves proceed without blocking one another, finalization never deadlocks or double-emits `AttemptSubmittedEvent` (`AttemptSweeperConcurrencyIT`), and stale replays return `200 ignoredStale` cleanly.
+
+### ADR-05: Deterministic `BigDecimal` Scale-2 Grading & Bridge/Adapter Formula-Safe Export
+- **Status:** Accepted
+- **Context:** Floating-point arithmetic introduces rounding drift in negative/partial-credit scoring, while spreadsheet exports from student short answers risk CSV formula injection (`CWE-1236`).
+- **Decision:** Compute all scores, negative deductions, clamping (`>= 0`, `<= max`), and dense ranks using `BigDecimal` (`RoundingMode.HALF_UP`, scale `2`) inside pure unit-tested domain classes (`GradingCalculator`, >= 90% JaCoCo gate), and decouple export formats via Bridge (`ExamResultReport` ↔ `ReportFormatRenderer`) + Object Adapters (`CommonsCsvWriterAdapter`, `OpenPdfDocumentAdapter`).
+- **Consequences:** Zero floating-point score discrepancies, UTF-8 BOM + `'`-prefixed formula neutralization on CSV cells, and modular CSV/PDF export extensibility.
+
+### ADR-06: Single-Container Multi-Platform Delivery & Embedded Prometheus/Grafana Observability
+- **Status:** Accepted
+- **Context:** Deployment must run identically via local `docker compose up --build`, Render Blueprint PaaS, a secondary cloud platform, and an optional Caddy HTTPS Linux stack with live telemetry.
+- **Decision:** Package one non-root multi-stage OCI image (`backend/Dockerfile`), expose Micrometer `/api/actuator/prometheus` metrics (`application=examforge`), bundle Prometheus + Grafana dashboards in root `docker-compose.yml`, block public metrics scraping in `deploy/Caddyfile`, and gate Render + GHCR rollouts through GitHub Actions (`ci.yml` / `release.yml`).
+- **Consequences:** Identical artifact behavior from CI E2E containers to Render/VPS production, real-time JVM/HTTP observability locally on `:9090` / `:3000`, and single-click GHCR tag rollbacks.
+
+---
+
+## 8. OpenAPI Specification & Operational Endpoints
+
+OpenAPI 3 metadata is configured in `com.examforge.common.config.OpenApiConfig` and `backend/src/main/resources/application.yml` (`bearerAuth` JWT scheme + RFC 9457 `ProblemDetail` error semantics):
+
+- **Interactive Swagger UI (Local / Render Demo with `SWAGGER_ENABLED=true`):**
+  - Local Docker / Dev: `http://localhost:8080/api/swagger-ui.html`
+  - Live Render Primary (`prod,demo`): `https://examforge-7mk4.onrender.com/api/swagger-ui.html`
+- **Raw OpenAPI JSON Schema:**
+  - Local Docker / Dev: `http://localhost:8080/api/v3/api-docs`
+  - Live Render Primary (`prod,demo`): `https://examforge-7mk4.onrender.com/api/v3/api-docs`
+- **Health & Observability Endpoints:**
+  - Readiness Probe: `/api/actuator/health/readiness` (`{"status":"UP"}`)
+  - Prometheus Scrape: `/api/actuator/prometheus` (permitted inside `examforge_net`, blocked publicly by `deploy/Caddyfile` with `403`)
+  - Grafana Dashboard (Local Compose): `http://localhost:3000` (`monitoring/grafana/dashboards/examforge-overview.json`)
+- **Production Hardening Note:** `application-prod.yml` disables both `/api/v3/api-docs` and `/api/swagger-ui.html` by default (`SWAGGER_ENABLED:false`) unless explicitly enabled for demo/staging (`render.yaml` / `.env.example`).
