@@ -33,14 +33,12 @@ import org.htmlunit.util.NameValuePair;
  */
 public abstract class AbstractE2ETest {
 
-    private static final Pattern ACCESS_TOKEN_PATTERN =
-            Pattern.compile("\"accessToken\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern ACCESS_TOKEN_PATTERN = Pattern.compile("\"accessToken\"\\s*:\\s*\"([^\"]+)\"");
 
     protected String baseUrl() {
-        String configured = firstNonBlank(
-                System.getProperty("e2e.baseUrl"),
-                System.getProperty("examforge.e2e.baseUrl"),
-                System.getenv("E2E_BASE_URL"));
+        String prop = System.getProperty("e2e.baseUrl");
+        String alt = System.getProperty("examforge.e2e.baseUrl");
+        String configured = firstNonBlank(prop, alt, System.getenv("E2E_BASE_URL"));
         String raw = configured != null ? configured : "http://127.0.0.1:8080";
         return raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
     }
@@ -51,14 +49,12 @@ public abstract class AbstractE2ETest {
     }
 
     protected String adminEmail() {
-        String configured = firstNonBlank(
-                System.getProperty("e2e.adminEmail"), System.getenv("ADMIN_EMAIL"));
+        String configured = firstNonBlank(System.getProperty("e2e.adminEmail"), System.getenv("ADMIN_EMAIL"));
         return configured != null ? configured : "admin@examforge.local";
     }
 
     protected String adminPassword() {
-        String configured = firstNonBlank(
-                System.getProperty("e2e.adminPassword"), System.getenv("ADMIN_PASSWORD"));
+        String configured = firstNonBlank(System.getProperty("e2e.adminPassword"), System.getenv("ADMIN_PASSWORD"));
         return configured != null ? configured : "AdminPass123!";
     }
 
@@ -96,8 +92,7 @@ public abstract class AbstractE2ETest {
                 .build();
     }
 
-    protected HtmlPage loginViaUi(WebClient client, String email, String password)
-            throws IOException {
+    protected HtmlPage loginViaUi(WebClient client, String email, String password) throws IOException {
         HtmlPage loginPage = getHtmlPage(client, "/login");
         assertThat(statusCode(loginPage)).isEqualTo(200);
         HtmlForm loginForm = findFormByActionContaining(loginPage, "/login");
@@ -114,10 +109,6 @@ public abstract class AbstractE2ETest {
         return (HtmlPage) page;
     }
 
-    protected Page getRawPage(WebClient client, String path) throws IOException {
-        return client.getPage(url(path));
-    }
-
     protected int statusCode(Page page) {
         return page.getWebResponse().getStatusCode();
     }
@@ -126,51 +117,46 @@ public abstract class AbstractE2ETest {
         return page.getForms().stream()
                 .filter(form -> form.getActionAttribute().contains(actionFragment))
                 .findFirst()
-                .orElseThrow(
-                        () -> new AssertionError(
-                                "No form found with action containing: " + actionFragment));
+                .orElseThrow(() -> new AssertionError("Missing form: " + actionFragment));
     }
 
     protected Page clickSubmit(HtmlForm form) throws IOException {
         for (HtmlElement element : form.getHtmlElementDescendants()) {
-            if (element instanceof HtmlButton button
-                    && !"button".equalsIgnoreCase(button.getTypeAttribute())
-                    && !"reset".equalsIgnoreCase(button.getTypeAttribute())) {
-                return button.click();
-            }
-            if (element instanceof HtmlInput input
-                    && "submit".equalsIgnoreCase(input.getTypeAttribute())) {
-                return input.click();
+            if (isSubmitControl(element)) {
+                return element.click();
             }
         }
-        throw new AssertionError(
-                "No submit button found inside form: " + form.getActionAttribute());
+        throw new AssertionError("No submit button found inside form: " + form.getActionAttribute());
+    }
+
+    private boolean isSubmitControl(HtmlElement element) {
+        if (element instanceof HtmlButton button) {
+            String type = button.getTypeAttribute();
+            return !"button".equalsIgnoreCase(type) && !"reset".equalsIgnoreCase(type);
+        }
+        if (element instanceof HtmlInput input) {
+            return "submit".equalsIgnoreCase(input.getTypeAttribute());
+        }
+        return false;
     }
 
     protected HtmlPage submitPostWithCsrf(
-            WebClient client,
-            HtmlPage contextPage,
-            String actionPath,
-            Map<String, String> fields)
+            WebClient client, HtmlPage page, String actionPath, Map<String, String> fields)
             throws IOException {
         List<NameValuePair> params = new ArrayList<>();
         fields.forEach((key, value) -> params.add(new NameValuePair(key, value)));
-        return submitPostWithCsrf(client, contextPage, actionPath, params);
+        return submitPostWithCsrf(client, page, actionPath, params);
     }
 
     protected HtmlPage submitPostWithCsrf(
-            WebClient client,
-            HtmlPage contextPage,
-            String actionPath,
-            List<NameValuePair> fields)
+            WebClient client, HtmlPage page, String actionPath, List<NameValuePair> fields)
             throws IOException {
-        String csrfToken = extractCsrfToken(client, contextPage, actionPath);
+        String csrfToken = extractCsrfToken(client, page, actionPath);
         List<NameValuePair> payload = new ArrayList<>(fields);
         if (csrfToken != null && !csrfToken.isBlank()) {
             payload.add(new NameValuePair("_csrf", csrfToken));
         }
-        WebRequest request =
-                new WebRequest(URI.create(url(actionPath)).toURL(), HttpMethod.POST);
+        WebRequest request = new WebRequest(URI.create(url(actionPath)).toURL(), HttpMethod.POST);
         request.setCharset(StandardCharsets.UTF_8);
         request.setRequestParameters(payload);
         Page response = client.getPage(request);
@@ -178,8 +164,7 @@ public abstract class AbstractE2ETest {
         return (HtmlPage) response;
     }
 
-    protected String extractCsrfToken(
-            WebClient client, HtmlPage page, String preferredAction) {
+    protected String extractCsrfToken(WebClient client, HtmlPage page, String preferredAction) {
         for (HtmlForm form : page.getForms()) {
             if (preferredAction == null || form.getActionAttribute().contains(preferredAction)) {
                 String token = readCsrfFromForm(form);
@@ -209,15 +194,9 @@ public abstract class AbstractE2ETest {
         return null;
     }
 
-    protected String loginViaApi(String email, String password)
-            throws IOException, InterruptedException {
+    protected String loginViaApi(String email, String password) throws IOException, InterruptedException {
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-        String body =
-                "{\"email\":\""
-                        + escapeJson(email)
-                        + "\",\"password\":\""
-                        + escapeJson(password)
-                        + "\"}";
+        String body = "{\"email\":\"" + escapeJson(email) + "\",\"password\":\"" + escapeJson(password) + "\"}";
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url("/api/v1/auth/login")))
                 .timeout(Duration.ofSeconds(10))
@@ -225,18 +204,14 @@ public abstract class AbstractE2ETest {
                 .header("Accept", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                 .build();
-        HttpResponse<String> response =
-                http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         assertThat(response.statusCode()).isEqualTo(200);
         Matcher matcher = ACCESS_TOKEN_PATTERN.matcher(response.body());
-        assertThat(matcher.find())
-                .as("API login response should include accessToken")
-                .isTrue();
+        assertThat(matcher.find()).as("API login response should include accessToken").isTrue();
         return matcher.group(1);
     }
 
-    protected HttpResponse<String> apiGet(String path, String bearerToken)
-            throws IOException, InterruptedException {
+    protected HttpResponse<String> apiGet(String path, String bearerToken) throws IOException, InterruptedException {
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(url(path)))
@@ -246,8 +221,7 @@ public abstract class AbstractE2ETest {
         if (bearerToken != null && !bearerToken.isBlank()) {
             builder.header("Authorization", "Bearer " + bearerToken);
         }
-        return http.send(
-                builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private String readCsrfFromForm(HtmlForm form) {

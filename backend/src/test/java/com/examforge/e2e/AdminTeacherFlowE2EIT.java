@@ -34,14 +34,13 @@ import org.junit.jupiter.api.Test;
 @Tag("e2e")
 class AdminTeacherFlowE2EIT extends AbstractE2ETest {
 
-    private static final Pattern EXAM_ID_PATTERN =
-            Pattern.compile("/teacher/exams/(\\d+)/edit");
+    private static final Pattern EXAM_ID_PATTERN = Pattern.compile("/teacher/exams/(\\d+)/edit");
     private static final DateTimeFormatter UTC_DATETIME_LOCAL =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm").withZone(ZoneOffset.UTC);
 
     @Test
     void adminManagesSubjectUserAuditAndDisable() throws IOException {
-        String runId = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        String runId = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String subjectCode = "E2E" + runId.substring(0, 6);
         String subjectName = "E2E Subject " + runId;
         String newTeacherEmail = "e2e.teacher." + runId.toLowerCase() + "@examforge.local";
@@ -55,31 +54,29 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
 
             HtmlPage subjectsPage = getHtmlPage(adminClient, "/teacher/subjects");
             assertThat(statusCode(subjectsPage)).isEqualTo(200);
-            HtmlForm createSubjectForm = subjectsPage.getForms().stream()
+            HtmlForm subjectForm = subjectsPage.getForms().stream()
                     .filter(f -> f.getActionAttribute().endsWith("/teacher/subjects"))
                     .findFirst()
                     .orElseThrow(() -> new AssertionError("Create subject form not found"));
-            createSubjectForm.getInputByName("code").setValue(subjectCode);
-            createSubjectForm.getInputByName("name").setValue(subjectName);
-            createSubjectForm
-                    .getTextAreaByName("description")
-                    .setText("Created by automated E2E admin flow.");
-            HtmlPage afterSubject = (HtmlPage) clickSubmit(createSubjectForm);
+            subjectForm.getInputByName("code").setValue(subjectCode);
+            subjectForm.getInputByName("name").setValue(subjectName);
+            subjectForm.getTextAreaByName("description").setText("Created by E2E admin flow.");
+            HtmlPage afterSubject = (HtmlPage) clickSubmit(subjectForm);
             assertThat(statusCode(afterSubject)).isEqualTo(200);
             assertThat(afterSubject.asNormalizedText()).contains(subjectCode);
 
             HtmlPage newUserPage = getHtmlPage(adminClient, "/admin/users/new");
             assertThat(statusCode(newUserPage)).isEqualTo(200);
-            HtmlForm createUserForm = newUserPage.getForms().stream()
+            HtmlForm userForm = newUserPage.getForms().stream()
                     .filter(f -> f.getActionAttribute().endsWith("/admin/users"))
                     .findFirst()
                     .orElseThrow(() -> new AssertionError("Create user form not found"));
-            createUserForm.getInputByName("fullName").setValue(newTeacherName);
-            createUserForm.getInputByName("email").setValue(newTeacherEmail);
-            createUserForm.getSelectByName("role").setSelectedAttribute("TEACHER", true);
-            createUserForm.getInputByName("temporaryPassword").setValue(temporaryPassword);
-            createUserForm.getInputByName("department").setValue("Computer Science");
-            HtmlPage afterUserCreate = (HtmlPage) clickSubmit(createUserForm);
+            userForm.getInputByName("fullName").setValue(newTeacherName);
+            userForm.getInputByName("email").setValue(newTeacherEmail);
+            userForm.getSelectByName("role").setSelectedAttribute("TEACHER", true);
+            userForm.getInputByName("temporaryPassword").setValue(temporaryPassword);
+            userForm.getInputByName("department").setValue("Computer Science");
+            HtmlPage afterUserCreate = (HtmlPage) clickSubmit(userForm);
             assertThat(statusCode(afterUserCreate)).isEqualTo(200);
 
             String encodedEmail = URLEncoder.encode(newTeacherEmail, StandardCharsets.UTF_8);
@@ -89,21 +86,15 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
 
             HtmlPage auditPage = getHtmlPage(adminClient, "/admin/audit-logs");
             assertThat(statusCode(auditPage)).isEqualTo(200);
-            assertThat(auditPage.asNormalizedText())
-                    .containsAnyOf(newTeacherEmail, adminEmail(), "USER");
+            assertThat(auditPage.asNormalizedText()).containsAnyOf(newTeacherEmail, adminEmail(), "USER");
 
             HtmlForm statusForm = usersPage.getForms().stream()
-                    .filter(f -> f.getActionAttribute().contains("/admin/users/")
-                            && f.getActionAttribute().endsWith("/status"))
+                    .filter(f -> isUserStatusForm(f.getActionAttribute()))
                     .findFirst()
-                    .orElseThrow(
-                            () -> new AssertionError(
-                                    "Disable status form not found for " + newTeacherEmail));
-            HtmlPage afterDisable = submitPostWithCsrf(
-                    adminClient,
-                    usersPage,
-                    statusForm.getActionAttribute(),
-                    Map.of("status", "DISABLED"));
+                    .orElseThrow(() -> new AssertionError("Missing status form for " + newTeacherEmail));
+            String statusAction = statusForm.getActionAttribute();
+            Map<String, String> disableParams = Map.of("status", "DISABLED");
+            HtmlPage afterDisable = submitPostWithCsrf(adminClient, usersPage, statusAction, disableParams);
             assertThat(statusCode(afterDisable)).isEqualTo(200);
 
             HtmlPage verifyDisabled = getHtmlPage(adminClient, "/admin/users?q=" + encodedEmail);
@@ -118,9 +109,8 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
     }
 
     @Test
-    void teacherCreatesQuestionsBuildsAndPublishesExamVisibleToStudent()
-            throws IOException, InterruptedException {
-        String runId = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+    void teacherCreatesQuestionsBuildsAndPublishesExamVisibleToStudent() throws IOException, InterruptedException {
+        String runId = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String mcqStem = "E2E MCQ " + runId + ": Which structure is LIFO?";
         String shortStem = "E2E Short " + runId + ": Name HTTP 403 reason.";
         String examTitle = "E2E Midterm " + runId;
@@ -130,20 +120,9 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
             assertThat(statusCode(teacherHome)).isEqualTo(200);
             assertThat(teacherHome.getUrl().getPath()).startsWith("/teacher");
 
-            String subjectId = createQuestion(
-                    teacherClient,
-                    "MCQ",
-                    mcqStem,
-                    "2.00",
-                    null,
-                    List.of("Stack", "Queue"));
-            createQuestion(
-                    teacherClient,
-                    "SHORT_ANSWER",
-                    shortStem,
-                    "2.00",
-                    subjectId,
-                    List.of());
+            List<String> mcqOpts = List.of("Stack", "Queue");
+            String subjectId = createQuestion(teacherClient, "MCQ", mcqStem, "2.00", null, mcqOpts);
+            createQuestion(teacherClient, "SHORT_ANSWER", shortStem, "2.00", subjectId, List.of());
 
             HtmlPage step1Page = getHtmlPage(teacherClient, "/teacher/exams/new");
             assertThat(statusCode(step1Page)).isEqualTo(200);
@@ -156,11 +135,12 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
             assertThat(statusCode(step2Page)).isEqualTo(200);
 
             String examId = extractExamId(step2Page.getUrl().getPath());
-            Instant start = Instant.now().plus(2, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES);
+            Instant baseStart = Instant.now().plus(2, ChronoUnit.HOURS);
+            Instant start = baseStart.truncatedTo(ChronoUnit.MINUTES);
             Instant end = start.plus(2, ChronoUnit.HOURS);
 
-            HtmlForm step2Form = findFormByActionContaining(
-                    step2Page, "/teacher/exams/" + examId + "/wizard/step2");
+            String step2Action = "/teacher/exams/" + examId + "/wizard/step2";
+            HtmlForm step2Form = findFormByActionContaining(step2Page, step2Action);
             step2Form.getInputByName("windowStart").setValue(UTC_DATETIME_LOCAL.format(start));
             step2Form.getInputByName("windowEnd").setValue(UTC_DATETIME_LOCAL.format(end));
             step2Form.getInputByName("durationMinutes").setValue("30");
@@ -171,9 +151,8 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
             assertThat(step3Page.getUrl().getQuery()).contains("step=3");
 
             String pickerQuery = URLEncoder.encode(runId, StandardCharsets.UTF_8);
-            HtmlPage pickerPage = getHtmlPage(
-                    teacherClient,
-                    "/teacher/exams/" + examId + "/wizard/question-picker?q=" + pickerQuery);
+            String pickerPath = "/teacher/exams/" + examId + "/wizard/question-picker?q=" + pickerQuery;
+            HtmlPage pickerPage = getHtmlPage(teacherClient, pickerPath);
             assertThat(statusCode(pickerPage)).isEqualTo(200);
 
             List<String> questionIds = pickerPage.getForms().stream()
@@ -184,27 +163,20 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
 
             String addActionPath = "/teacher/exams/" + examId + "/wizard/questions";
             for (String questionId : questionIds) {
-                HtmlPage afterAdd = submitPostWithCsrf(
-                        teacherClient,
-                        step3Page,
-                        addActionPath,
-                        Map.of("action", "add", "addQuestionId", questionId));
+                Map<String, String> addParams = Map.of("action", "add", "addQuestionId", questionId);
+                HtmlPage afterAdd = submitPostWithCsrf(teacherClient, step3Page, addActionPath, addParams);
                 assertThat(statusCode(afterAdd)).isEqualTo(200);
                 step3Page = afterAdd;
             }
 
-            HtmlPage step4Page = getHtmlPage(
-                    teacherClient, "/teacher/exams/" + examId + "/edit?step=4");
+            HtmlPage step4Page = getHtmlPage(teacherClient, "/teacher/exams/" + examId + "/edit?step=4");
             assertThat(statusCode(step4Page)).isEqualTo(200);
             String step4Text = step4Page.asNormalizedText();
             assertThat(step4Text).doesNotContain("MISSING");
             assertThat(step4Text).doesNotContain("INVALID");
 
-            HtmlPage publishedPage = submitPostWithCsrf(
-                    teacherClient,
-                    step4Page,
-                    "/teacher/exams/" + examId + "/wizard/publish",
-                    Map.of());
+            String publishPath = "/teacher/exams/" + examId + "/wizard/publish";
+            HtmlPage publishedPage = submitPostWithCsrf(teacherClient, step4Page, publishPath, Map.of());
             assertThat(statusCode(publishedPage)).isEqualTo(200);
             assertThat(publishedPage.getUrl().getPath()).isEqualTo("/teacher/exams/" + examId);
             assertThat(publishedPage.asNormalizedText()).contains(examTitle);
@@ -225,45 +197,36 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
         assertThat(catalogApiResponse.body()).contains(examTitle);
     }
 
+    private boolean isUserStatusForm(String action) {
+        return action.contains("/admin/users/") && action.endsWith("/status");
+    }
+
     private String createQuestion(
-            WebClient client,
-            String questionType,
-            String stem,
-            String marks,
-            String preferredSubjectId,
-            List<String> optionTexts)
+            WebClient client, String type, String stem, String marks, String subjectId, List<String> opts)
             throws IOException {
         HtmlPage editorPage = getHtmlPage(client, "/teacher/questions/new");
         assertThat(statusCode(editorPage)).isEqualTo(200);
         HtmlForm form = findFormByActionContaining(editorPage, "/teacher/questions");
 
         for (HtmlInput radio : form.getInputsByName("type")) {
-            if (radio instanceof HtmlRadioButtonInput rb
-                    && questionType.equals(rb.getValueAttribute())) {
+            if (radio instanceof HtmlRadioButtonInput rb && type.equals(rb.getValueAttribute())) {
                 rb.setChecked(true);
             }
         }
 
         HtmlSelect subjectSelect = form.getSelectByName("subjectId");
-        String chosenSubjectId = preferredSubjectId;
-        if (chosenSubjectId == null) {
-            chosenSubjectId = subjectSelect.getOptions().stream()
-                    .map(HtmlOption::getValueAttribute)
-                    .filter(val -> val != null && !val.isBlank())
-                    .findFirst()
-                    .orElseThrow(() -> new AssertionError("No subject options available"));
-        }
+        String chosenSubjectId = subjectId != null ? subjectId : firstNonBlankOption(subjectSelect);
         subjectSelect.setSelectedAttribute(chosenSubjectId, true);
 
         form.getSelectByName("difficulty").setSelectedAttribute("MEDIUM", true);
         form.getInputByName("defaultMarks").setValue(marks);
         form.getTextAreaByName("stem").setText(stem);
 
-        if ("SHORT_ANSWER".equals(questionType)) {
+        if ("SHORT_ANSWER".equals(type)) {
             form.getTextAreaByName("referenceAnswer").setText("Forbidden");
         } else {
-            for (int i = 0; i < optionTexts.size(); i++) {
-                form.getInputByName("options[" + i + "].content").setValue(optionTexts.get(i));
+            for (int i = 0; i < opts.size(); i++) {
+                form.getInputByName("options[" + i + "].content").setValue(opts.get(i));
                 HtmlInput correctInput = form.getInputByName("options[" + i + "].correct");
                 if (correctInput instanceof HtmlCheckBoxInput checkbox) {
                     checkbox.setChecked(i == 0);
@@ -281,11 +244,17 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
         return chosenSubjectId;
     }
 
+    private String firstNonBlankOption(HtmlSelect select) {
+        return select.getOptions().stream()
+                .map(HtmlOption::getValueAttribute)
+                .filter(val -> val != null && !val.isBlank())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No subject options available"));
+    }
+
     private String extractExamId(String path) {
         Matcher matcher = EXAM_ID_PATTERN.matcher(path);
-        assertThat(matcher.find())
-                .as("Expected wizard edit path /teacher/exams/{id}/edit, got: " + path)
-                .isTrue();
+        assertThat(matcher.find()).as("Expected wizard edit path, got: " + path).isTrue();
         return matcher.group(1);
     }
 }

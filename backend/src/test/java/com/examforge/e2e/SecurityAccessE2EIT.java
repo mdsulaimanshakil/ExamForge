@@ -29,8 +29,7 @@ import org.junit.jupiter.api.Test;
 @Tag("e2e")
 class SecurityAccessE2EIT extends AbstractE2ETest {
 
-    private static final Set<String> NON_LABELABLE_INPUT_TYPES =
-            Set.of("hidden", "submit", "button", "reset", "image");
+    private static final Set<String> NON_LABELABLE_INPUT_TYPES = Set.of("hidden", "submit", "button", "reset", "image");
 
     @Test
     void semanticStructureAndAccessibilityAudit() throws IOException {
@@ -47,25 +46,21 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
         try (WebClient teacherClient = createWebClient()) {
             loginViaUi(teacherClient, teacherEmail(), teacherPassword());
             assertAccessiblePage(getHtmlPage(teacherClient, "/teacher"), "/teacher");
-            assertAccessiblePage(
-                    getHtmlPage(teacherClient, "/teacher/exams"), "/teacher/exams");
+            assertAccessiblePage(getHtmlPage(teacherClient, "/teacher/exams"), "/teacher/exams");
         }
 
         try (WebClient studentClient = createWebClient()) {
             loginViaUi(studentClient, studentEmail(), studentPassword());
             assertAccessiblePage(getHtmlPage(studentClient, "/student"), "/student");
-            assertAccessiblePage(
-                    getHtmlPage(studentClient, "/student/exams"), "/student/exams");
+            assertAccessiblePage(getHtmlPage(studentClient, "/student/exams"), "/student/exams");
         }
     }
 
     @Test
-    void roleBasedAccessControlDeniesUnauthorizedAccess()
-            throws IOException, InterruptedException {
+    void roleBasedAccessControlDeniesUnauthorizedAccess() throws IOException, InterruptedException {
         try (WebClient studentClient = createWebClient()) {
             loginViaUi(studentClient, studentEmail(), studentPassword());
-            for (String forbiddenPath :
-                    List.of("/teacher/exams", "/admin/users", "/admin/audit-logs")) {
+            for (String forbiddenPath : List.of("/teacher/exams", "/admin/users", "/admin/audit-logs")) {
                 HtmlPage denied = getHtmlPage(studentClient, forbiddenPath);
                 assertThat(statusCode(denied))
                         .as("Student accessing %s should be forbidden", forbiddenPath)
@@ -91,36 +86,24 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
                     .header("Accept", "text/html")
                     .GET()
                     .build();
-            HttpResponse<Void> response =
-                    noRedirectClient.send(request, HttpResponse.BodyHandlers.discarding());
+            HttpResponse<Void> response = noRedirectClient.send(request, HttpResponse.BodyHandlers.discarding());
             assertThat(response.statusCode())
                     .as("Unauthenticated %s should redirect to login", protectedPath)
                     .isEqualTo(302);
-            assertThat(response.headers().firstValue("Location").orElse(""))
-                    .contains("/login");
+            assertThat(response.headers().firstValue("Location").orElse("")).contains("/login");
         }
     }
 
     private void assertAccessiblePage(HtmlPage page, String route) {
         assertThat(statusCode(page)).as("Status code for %s", route).isEqualTo(200);
         DomElement html = page.getDocumentElement();
-        assertThat(html.getAttribute("lang").toLowerCase())
-                .as("<html lang> on %s", route)
-                .startsWith("en");
-        assertThat(page.getTitleText().trim())
-                .as("Non-empty <title> on %s", route)
-                .isNotEmpty();
-        assertThat(page.getElementsByTagName("main"))
-                .as("Single <main> landmark on %s", route)
-                .hasSize(1);
-        assertThat(page.getElementsByTagName("h1"))
-                .as("At least one <h1> heading on %s", route)
-                .isNotEmpty();
+        assertThat(html.getAttribute("lang").toLowerCase()).as("<html lang> on %s", route).startsWith("en");
+        assertThat(page.getTitleText().trim()).as("Non-empty <title> on %s", route).isNotEmpty();
+        assertThat(page.getElementsByTagName("main")).as("Single <main> landmark on %s", route).hasSize(1);
+        assertThat(page.getElementsByTagName("h1")).as("At least one <h1> heading on %s", route).isNotEmpty();
 
         for (DomElement img : page.getElementsByTagName("img")) {
-            assertThat(img.hasAttribute("alt"))
-                    .as("Image alt attribute missing on %s", route)
-                    .isTrue();
+            assertThat(img.hasAttribute("alt")).as("Image alt attribute missing on %s", route).isTrue();
         }
 
         Set<String> labeledIds = collectLabelForTargets(page);
@@ -146,8 +129,7 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
         return targets;
     }
 
-    private void assertVisibleControlLabeled(
-            DomElement control, Set<String> labeledIds, String route) {
+    private void assertVisibleControlLabeled(DomElement control, Set<String> labeledIds, String route) {
         if (isHiddenControl(control)) {
             return;
         }
@@ -157,15 +139,10 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
                 return;
             }
         }
-        boolean hasLabel = hasAccessibleName(control, labeledIds);
-        assertThat(hasLabel)
-                .as(
-                        "Visible control <%s name='%s' id='%s'> on %s lacks accessible label",
-                        control.getTagName(),
-                        control.getAttribute("name"),
-                        control.getAttribute("id"),
-                        route)
-                .isTrue();
+        String name = control.getAttribute("name");
+        String id = control.getAttribute("id");
+        String msg = "Visible control <" + control.getTagName() + " name='" + name + "' id='" + id + "'> on " + route;
+        assertThat(hasAccessibleName(control, labeledIds)).as(msg).isTrue();
     }
 
     private boolean isHiddenControl(DomElement element) {
@@ -177,10 +154,7 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
     }
 
     private boolean hasAccessibleName(DomElement control, Set<String> labeledIds) {
-        if (!control.getAttribute("aria-label").isBlank()
-                || !control.getAttribute("aria-labelledby").isBlank()
-                || !control.getAttribute("title").isBlank()
-                || !control.getAttribute("placeholder").isBlank()) {
+        if (hasLabelAttribute(control)) {
             return true;
         }
         String id = control.getAttribute("id");
@@ -204,5 +178,14 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
         }
         return false;
     }
-}
 
+    private boolean hasLabelAttribute(DomElement control) {
+        if (!control.getAttribute("aria-label").isBlank()) {
+            return true;
+        }
+        if (!control.getAttribute("aria-labelledby").isBlank()) {
+            return true;
+        }
+        return !control.getAttribute("title").isBlank() || !control.getAttribute("placeholder").isBlank();
+    }
+}
