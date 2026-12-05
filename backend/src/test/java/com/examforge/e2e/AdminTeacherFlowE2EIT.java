@@ -179,8 +179,10 @@ class AdminTeacherFlowE2EIT extends AbstractE2ETest {
             HtmlPage publishedPage = submitPostWithCsrf(teacherClient, step4Page, publishPath, Map.of());
             assertThat(statusCode(publishedPage)).isEqualTo(200);
             assertThat(publishedPage.getUrl().getPath()).isEqualTo("/teacher/exams/" + examId);
-            assertThat(publishedPage.asNormalizedText()).contains(examTitle);
-            assertThat(publishedPage.asNormalizedText()).contains("PUBLISHED");
+            assertThat(publishedPage.asNormalizedText())
+                    .contains(examTitle)
+                    .contains("UPCOMING")
+                    .contains("Exam published and questions frozen.");
         }
 
         try (WebClient studentClient = createWebClient()) {

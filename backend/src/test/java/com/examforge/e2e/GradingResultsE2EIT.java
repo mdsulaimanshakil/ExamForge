@@ -124,7 +124,7 @@ class GradingResultsE2EIT extends AbstractE2ETest {
             HtmlPage submissionsPage =
                     getHtmlPage(teacherClient, "/teacher/exams/" + fullExam.examId() + "/submissions");
             assertThat(statusCode(submissionsPage)).isEqualTo(200);
-            assertThat(submissionsPage.asNormalizedText()).contains("PENDING_REVIEW");
+            assertThat(submissionsPage.asNormalizedText()).contains("PENDING REVIEW");
 
             HtmlPage gradePage = getHtmlPage(teacherClient, "/teacher/attempts/" + fullAttemptId + "/grade");
             assertThat(statusCode(gradePage)).isEqualTo(200);
@@ -303,7 +303,7 @@ class GradingResultsE2EIT extends AbstractE2ETest {
                                 1)));
 
         JsonNode saveAck = apiSendJson("PUT", "/api/v1/attempts/" + attemptId + "/answers", studentToken, savePayload);
-        assertThat(saveAck.get("savedCount").asInt()).isEqualTo(2);
+        assertThat(saveAck.get("accepted")).hasSize(2);
 
         JsonNode submitRes = apiSendJson("POST", "/api/v1/attempts/" + attemptId + "/submit", studentToken, Map.of());
         assertThat(submitRes.get("gradingStatus").asString()).isEqualTo("PENDING_REVIEW");
@@ -331,7 +331,7 @@ class GradingResultsE2EIT extends AbstractE2ETest {
                         1)));
 
         JsonNode saveAck = apiSendJson("PUT", "/api/v1/attempts/" + attemptId + "/answers", studentToken, savePayload);
-        assertThat(saveAck.get("savedCount").asInt()).isEqualTo(1);
+        assertThat(saveAck.get("accepted")).hasSize(1);
 
         JsonNode submitRes = apiSendJson("POST", "/api/v1/attempts/" + attemptId + "/submit", studentToken, Map.of());
         assertThat(submitRes.get("gradingStatus").asString()).isEqualTo("FINALIZED");
