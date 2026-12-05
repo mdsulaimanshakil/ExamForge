@@ -68,8 +68,7 @@ class QuestionImportExportIT extends AbstractIntegrationTest {
         subject.touchCreated(clock.instant());
         Long subjectId = subjectRepository.save(subject).getId();
 
-        Topic topic = new Topic(subjectId, "Trees", 1);
-        topic.touchCreated(clock.instant());
+        Topic topic = new Topic(subjectId, "Trees", clock.instant());
         topicRepository.save(topic);
 
         Cookie teacherCookie = accessCookie(teacher);
