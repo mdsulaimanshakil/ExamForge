@@ -6,6 +6,7 @@ import com.examforge.common.exception.CommonErrorCodes;
 import com.examforge.question.importexport.ImportExportDtos.CsvRowError;
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -83,7 +84,9 @@ public abstract class AbstractCsvProcessor<T> {
     }
 
     private static BufferedReader createUtf8Reader(MultipartFile file) throws IOException {
-        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
+        InputStream in = file.getInputStream();
+        InputStreamReader isr = new InputStreamReader(in, StandardCharsets.UTF_8);
+        BufferedReader reader = new BufferedReader(isr);
         reader.mark(1);
         int ch = reader.read();
         if (ch != 0xFEFF && ch != -1) {

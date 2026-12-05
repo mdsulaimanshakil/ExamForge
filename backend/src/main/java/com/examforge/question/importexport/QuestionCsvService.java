@@ -82,7 +82,10 @@ public class QuestionCsvService extends AbstractCsvProcessor<QuestionRequest> {
 
     public String generateTemplate() {
         StringWriter out = new StringWriter();
-        CSVFormat format = CSVFormat.DEFAULT.builder().setHeader(HEADERS.toArray(String[]::new)).build();
+        CSVFormat format = CSVFormat.DEFAULT
+                .builder()
+                .setHeader(HEADERS.toArray(String[]::new))
+                .build();
         try (CSVPrinter printer = new CSVPrinter(out, format)) {
             printer.printRecord(
                     "CS101",
@@ -171,15 +174,19 @@ public class QuestionCsvService extends AbstractCsvProcessor<QuestionRequest> {
     }
 
     public String exportCsv(QuestionFilter filter, AuthenticatedUser currentUser) {
-        List<QuestionSummary> summaries =
-                questionService.search(filter, PageRequest.of(0, MAX_ROWS), currentUser).content();
+        List<QuestionSummary> summaries = questionService
+                .search(filter, PageRequest.of(0, MAX_ROWS), currentUser)
+                .content();
         Map<Long, String> subjectCodes = subjectRepository.findAll().stream()
                 .collect(Collectors.toMap(Subject::getId, Subject::getCode, (a, b) -> a));
-        Map<Long, String> topicNames = topicRepository.findAll().stream()
-                .collect(Collectors.toMap(Topic::getId, Topic::getName, (a, b) -> a));
+        Map<Long, String> topicNames =
+                topicRepository.findAll().stream().collect(Collectors.toMap(Topic::getId, Topic::getName, (a, b) -> a));
 
         StringWriter out = new StringWriter();
-        CSVFormat format = CSVFormat.DEFAULT.builder().setHeader(HEADERS.toArray(String[]::new)).build();
+        CSVFormat format = CSVFormat.DEFAULT
+                .builder()
+                .setHeader(HEADERS.toArray(String[]::new))
+                .build();
         try (CSVPrinter printer = new CSVPrinter(out, format)) {
             for (QuestionSummary summary : summaries) {
                 QuestionResponse q = questionService.getById(summary.id(), currentUser);
@@ -217,7 +224,8 @@ public class QuestionCsvService extends AbstractCsvProcessor<QuestionRequest> {
         Long subjectId = resolveSubjectId(cell(record, "subject_code"), rowNumber, errors);
         Long topicId = resolveTopicId(subjectId, cell(record, "topic_name"), rowNumber, errors);
         QuestionType type = parseEnum(QuestionType.class, cell(record, "type"), "type", rowNumber, errors);
-        Difficulty difficulty = parseEnum(Difficulty.class, cell(record, "difficulty"), "difficulty", rowNumber, errors);
+        Difficulty difficulty =
+                parseEnum(Difficulty.class, cell(record, "difficulty"), "difficulty", rowNumber, errors);
         BigDecimal marks = parseDecimal(cell(record, "default_marks"), "default_marks", rowNumber, errors);
         String stem = cell(record, "prompt_markdown");
         if (stem.isBlank()) {
@@ -267,19 +275,7 @@ public class QuestionCsvService extends AbstractCsvProcessor<QuestionRequest> {
         if (type == QuestionType.MCQ || type == QuestionType.MULTI_SELECT) {
             List<QuestionOptionRequest> opts = parseOptions(record, rowNumber, errors);
             return new QuestionRequest(
-                    type,
-                    subjectId,
-                    topicId,
-                    difficulty,
-                    stem,
-                    explanation,
-                    marks,
-                    tags,
-                    opts,
-                    null,
-                    null,
-                    null,
-                    null);
+                    type, subjectId, topicId, difficulty, stem, explanation, marks, tags, opts, null, null, null, null);
         }
         if (type == QuestionType.NUMERIC) {
             BigDecimal numAns = parseDecimal(refRaw, "reference_answer", rowNumber, errors);
