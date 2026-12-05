@@ -191,6 +191,7 @@ class SecurityAccessE2EIT extends AbstractE2ETest {
         if (!control.getAttribute("aria-labelledby").isBlank()) {
             return true;
         }
-        return !control.getAttribute("title").isBlank() || !control.getAttribute("placeholder").isBlank();
+        return !control.getAttribute("title").isBlank()
+                || !control.getAttribute("placeholder").isBlank();
     }
 }
