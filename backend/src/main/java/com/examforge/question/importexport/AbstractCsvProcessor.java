@@ -52,14 +52,13 @@ public abstract class AbstractCsvProcessor<T> {
         }
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new ApiException(
-                    HttpStatus.PAYLOAD_TOO_LARGE,
-                    CommonErrorCodes.PAYLOAD_TOO_LARGE,
-                    "CSV file exceeds 2 MB limit.");
+                    HttpStatus.PAYLOAD_TOO_LARGE, CommonErrorCodes.PAYLOAD_TOO_LARGE, "CSV file exceeds 2 MB limit.");
         }
     }
 
     protected List<CSVRecord> parseCsvRows(MultipartFile file, List<String> requiredHeaders) {
-        CSVFormat format = CSVFormat.DEFAULT.builder()
+        CSVFormat format = CSVFormat.DEFAULT
+                .builder()
                 .setHeader()
                 .setSkipHeaderRecord(true)
                 .setIgnoreEmptyLines(true)
