@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 104" width="1200" height="104" role="img" aria-label="ExamForge v1.0.0 — KUET CSE 3220">
+  <defs>
+    <linearGradient id="fbg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="35%" stop-color="#1e1b4b"/>
+      <stop offset="70%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+    <linearGradient id="fline" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="33%" stop-color="#06b6d4"/>
+      <stop offset="66%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <clipPath id="fclip">
+      <rect width="1200" height="104" rx="14"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#fclip)">
+    <rect width="1200" height="104" fill="url(#fbg)"/>
+    <rect width="1200" height="4" fill="url(#fline)"/>
+    <text x="600" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="800" fill="#ffffff" letter-spacing="0.4">
+      ExamForge v1.0.0  ·  Built with Precision in Pure Java
+    </text>
+    <text x="600" y="72" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#cbd5e1">
+      KUET Dept. of CSE  ·  CSE 3220 SE &amp; PM Lab  ·  ghcr.io/mdsulaimanshakil/examforge:v1.0.0
+    </text>
+    <rect y="100" width="1200" height="4" fill="url(#fline)" opacity="0.85"/>
+  </g>
+</svg>
